@@ -528,6 +528,9 @@ test("代金引換の注文: 未入金でも止めない。伝票用データ（
   const head = "Name,Created at,Financial Status,Fulfillment Status,Payment Method,Lineitem quantity,Lineitem name,Lineitem sku,Shipping Name,Shipping Zip,Shipping Province,Shipping City,Shipping Address1,Shipping Phone\n";
   const row = (no, pay, method) => `${no},2026-12-01 10:00:00 +0900,${pay},unfulfilled,${method},1,そっと+ ビタミンC,SP-001,見本 太郎,100-0000,JP-13,千代田区,サンプル町1-1-1,03-0000-0000\n`;
   const r = x.parseShopifyOrders(head + row("#C1", "pending", "Cash on Delivery (COD)") + row("#C2", "pending", "Bank Deposit") + row("#C3", "paid", "bogus") + row("#C4", "refunded", "Cash on Delivery (COD)"));
+  // 代金引換なのに、発送前から「支払い済み」になっている注文は、つじつまが合わないので止める
+  const oddPaid = x.parseShopifyOrders(head + row("#C5", "paid", "Cash on Delivery (COD)")).orders[0];
+  assert.ok(oddPaid.cod && oddPaid.hold.includes("発送前に「支払い済み」"));
   // 代金引換の pending は止めない。銀行振込の pending は止める。返金済みは、代金引換でも取り込まない
   assert.deepStrictEqual(r.orders.map((o) => [o.orderNo, o.cod, o.hold !== ""]), [["#C1", true, false], ["#C2", false, true], ["#C3", false, false]]);
   assert.deepStrictEqual(r.excluded.map((e) => e.orderNo), ["#C4"]);

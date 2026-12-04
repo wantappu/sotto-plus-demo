@@ -233,8 +233,16 @@ function isCashOnDelivery(paymentMethod) {
 //
 // 代金引換（cod が true）だけは別。荷物を届けたときに支払ってもらう方法なので、
 // 発送する時点では「未入金（pending）」なのが正しい。支払いの確認待ちとしては止めない。
+// 反対に、代金引換なのに発送前から「支払い済み」になっている注文は、つじつまが合わない
+// （管理画面で、まちがって支払い済みにした可能性がある）。止めて、人に確かめてもらう。
 function shopifyPaymentProblem(status, cod) {
   const value = status.toLowerCase();
+  if (cod && value === "paid") {
+    return {
+      exclude: "",
+      hold: "代金引換の注文ですが、発送前に「支払い済み」になっています。代金引換は届けたときに集金するため、入金の記録が正しいか確認してから出荷してください。",
+    };
+  }
   if (value === "paid") {
     return { exclude: "", hold: "" };
   }

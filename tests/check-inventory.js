@@ -594,6 +594,14 @@ async function stockOf(page, name) {
   check("伝票用データの対象に代金引換は入っていない " + JSON.stringify(labelTargets), !labelTargets.includes("#G7"));
   await g7.locator(".order-more summary").click();
   await g7.getByRole("button", { name: "この注文を削除" }).click();
+  // 代金引換なのに、発送前に「支払い済み」になっている注文は、止めて確かめてもらう
+  await upload(headCod + "#G8,2026-12-01 08:30:00 +0900,paid,unfulfilled,Cash on Delivery (COD),1,そっと+ ビタミンC,SP-001,見本 五郎,100-0008,JP-13,千代田区,サンプル町8-8-8,03-0000-0008\n");
+  await page.waitForFunction(() => !document.querySelector("#order-notice").hidden);
+  const g8 = page.locator(".order", { hasText: "注文 #G8" });
+  check("代金引換で発送前に支払い済みの注文は「要確認」で止める", (await g8.getByRole("button", { name: "出荷済みにする" }).isDisabled()) && (await g8.locator(".order-problems").textContent()).includes("発送前に「支払い済み」"));
+  await page.click("#order-notice-close");
+  await g8.locator(".order-more summary").click();
+  await g8.getByRole("button", { name: "この注文を削除" }).click();
 
   // 別のタブが保存しても、書きかけの入力は消えない（商品の編集・発送元）
   await openTab(page, "products");
