@@ -1,0 +1,13 @@
+{
+  "name": "sotto-plus-tests",
+  "private": true,
+  "description": "そっと+ デモ（Webサイト・在庫管理アプリ）の自動チェック",
+  "scripts": {
+    "test": "node test-store.js && node test-exchange.js",
+    "check": "node check-inventory.js && node check-website.js",
+    "all": "npm test && npm run check"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

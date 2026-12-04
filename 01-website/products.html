@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商品紹介 ｜ そっと+（架空ブランドのデモサイト）</title>
+  <meta name="description" content="そっと+ の商品紹介。ビタミンC・ミネラル・マルチビタミンの内容量、価格、成分を掲載しています。架空ブランドのデモサイトです。">
+  <meta name="robots" content="noindex">
+  <!-- このページが読み込んでよいものを、ブラウザに伝える（Content-Security-Policy）。
+       自分のサイトのファイルと、文字のデザイン（Google Fonts）だけを許可する。
+       form-action 'none' … お問い合わせフォームの内容を、どこにも送らせない（このサイトは送信しないデモのため）。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <p class="demo-bar">このサイトは選考課題として作成した架空ブランドのデモサイトです。商品は実在しません。</p>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><img src="images/logo.png" alt="そっと+ トップページへ" width="640" height="221"></a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="メニューを開く">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="メインメニュー">
+        <ul>
+          <li><a href="index.html">トップ</a></li>
+          <li><a href="products.html">商品紹介</a></li>
+          <li><a href="about.html">ブランドについて</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div class="container">
+        <h1>商品紹介</h1>
+        <p>どれも60粒入り・およそ30日分。1日2粒が目安です。</p>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- 商品1: ビタミンC -->
+      <section class="product accent-yellow" id="vitamin-c">
+        <div class="product-image">
+          <img src="images/product-vitamin-c.jpg" alt="そっと+ ビタミンC のパッケージ。黄色の波模様と太陽のマーク" width="800" height="800">
+        </div>
+        <div>
+          <span class="product-tag">まずはここから</span>
+          <h2>ビタミンC</h2>
+          <p class="product-price price">1,280円 <small>（税込）</small></p>
+          <p>野菜やくだものが少なくなりがちな日に。ビタミンCだけを入れた、いちばんシンプルな一袋です。</p>
+          <table class="spec">
+            <tr><th scope="row">内容量</th><td>60粒（およそ30日分）</td></tr>
+            <tr><th scope="row">1日の目安</th><td>2粒</td></tr>
+            <tr><th scope="row">成分（2粒あたり）</th><td>
+              <ul class="nutrients">
+                <li><span>ビタミンC</span><span class="amount">500mg</span></li>
+              </ul>
+            </td></tr>
+            <tr><th scope="row">原材料</th><td>ビタミンC、でんぷん、セルロース、ステアリン酸カルシウム</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- 商品2: ミネラル -->
+      <section class="product accent-blue" id="mineral">
+        <div class="product-image">
+          <img src="images/product-mineral.jpg" alt="そっと+ ミネラル のパッケージ。水色の波模様と丸いマーク" width="800" height="800" loading="lazy">
+        </div>
+        <div>
+          <span class="product-tag">4種類をひとつに</span>
+          <h2>ミネラル</h2>
+          <p class="product-price price">1,480円 <small>（税込）</small></p>
+          <p>カルシウム・マグネシウム・亜鉛・鉄。食事だけではそろえにくい4種類のミネラルを、ひとつにまとめました。</p>
+          <table class="spec">
+            <tr><th scope="row">内容量</th><td>60粒（およそ30日分）</td></tr>
+            <tr><th scope="row">1日の目安</th><td>2粒</td></tr>
+            <tr><th scope="row">成分（2粒あたり）</th><td>
+              <ul class="nutrients">
+                <li><span>カルシウム</span><span class="amount">200mg</span></li>
+                <li><span>マグネシウム</span><span class="amount">100mg</span></li>
+                <li><span>亜鉛</span><span class="amount">5mg</span></li>
+                <li><span>鉄</span><span class="amount">4mg</span></li>
+              </ul>
+            </td></tr>
+            <tr><th scope="row">原材料</th><td>貝カルシウム、酸化マグネシウム、亜鉛酵母、ピロリン酸鉄、セルロース、ステアリン酸カルシウム</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- 商品3: マルチビタミン -->
+      <section class="product accent-orange" id="multivitamin">
+        <div class="product-image">
+          <img src="images/product-multivitamin.jpg" alt="そっと+ マルチビタミン のパッケージ。オレンジ色の波模様と太陽のマーク" width="800" height="800" loading="lazy">
+        </div>
+        <div>
+          <span class="product-tag">まとめてひとつで</span>
+          <h2>マルチビタミン</h2>
+          <p class="product-price price">1,680円 <small>（税込）</small></p>
+          <p>どれを選べばいいか迷ったときに。12種類のビタミンを、1日2粒にまとめました。</p>
+          <table class="spec">
+            <tr><th scope="row">内容量</th><td>60粒（およそ30日分）</td></tr>
+            <tr><th scope="row">1日の目安</th><td>2粒</td></tr>
+            <tr><th scope="row">成分（2粒あたり）</th><td>
+              <ul class="nutrients">
+                <li><span>ビタミンA</span><span class="amount">385μg</span></li>
+                <li><span>ビタミンB1</span><span class="amount">0.6mg</span></li>
+                <li><span>ビタミンB2</span><span class="amount">0.7mg</span></li>
+                <li><span>ビタミンB6</span><span class="amount">0.65mg</span></li>
+                <li><span>ビタミンB12</span><span class="amount">1.2μg</span></li>
+                <li><span>ビタミンC</span><span class="amount">50mg</span></li>
+                <li><span>ビタミンD</span><span class="amount">2.8μg</span></li>
+                <li><span>ビタミンE</span><span class="amount">3.2mg</span></li>
+                <li><span>ナイアシン</span><span class="amount">6.5mg</span></li>
+                <li><span>パントテン酸</span><span class="amount">2.4mg</span></li>
+                <li><span>葉酸</span><span class="amount">120μg</span></li>
+                <li><span>ビオチン</span><span class="amount">25μg</span></li>
+              </ul>
+            </td></tr>
+            <tr><th scope="row">原材料</th><td>ビタミン類（上記12種類）、でんぷん、セルロース、ステアリン酸カルシウム</td></tr>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="section">
+      <div class="container">
+        <div class="caution">
+          <h2>お召し上がりの前に</h2>
+          <ul>
+            <li>1日の目安量を守り、水またはぬるま湯と一緒にお召し上がりください。</li>
+            <li>お薬を服用中の方、通院中の方、妊娠・授乳中の方は、医師または薬剤師にご相談ください。</li>
+            <li>体質に合わないと感じたときは、利用をおやめください。</li>
+            <li>食生活は、主食、主菜、副菜を基本に、食事のバランスを。</li>
+          </ul>
+          <p class="note">※ 架空の商品のため、掲載している価格・成分量・原材料はすべて見本です。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <p class="footer-brand">そっと<span>+</span></p>
+        <ul class="footer-nav">
+          <li><a href="index.html">トップ</a></li>
+          <li><a href="products.html">商品紹介</a></li>
+          <li><a href="about.html">ブランドについて</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
+      </div>
+      <p class="footer-note">このサイトは選考課題として作成したデモサイトです。「そっと+」は架空のブランドで、掲載している商品・価格・成分はすべて見本です。<br>&copy; <span id="year">2026</span> そっと+（デモ）</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

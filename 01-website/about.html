@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ブランドについて ｜ そっと+（架空ブランドのデモサイト）</title>
+  <meta name="description" content="そっと+ の名前の由来と3つの約束、このデモサイトの作り方について。">
+  <meta name="robots" content="noindex">
+  <!-- このページが読み込んでよいものを、ブラウザに伝える（Content-Security-Policy）。
+       自分のサイトのファイルと、文字のデザイン（Google Fonts）だけを許可する。
+       form-action 'none' … お問い合わせフォームの内容を、どこにも送らせない（このサイトは送信しないデモのため）。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <p class="demo-bar">このサイトは選考課題として作成した架空ブランドのデモサイトです。商品は実在しません。</p>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><img src="images/logo.png" alt="そっと+ トップページへ" width="640" height="221"></a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="メニューを開く">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="メインメニュー">
+        <ul>
+          <li><a href="index.html">トップ</a></li>
+          <li><a href="products.html">商品紹介</a></li>
+          <li><a href="about.html">ブランドについて</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div class="container">
+        <h1>ブランドについて</h1>
+        <p>そっと+ が大切にしていること</p>
+      </div>
+    </div>
+
+    <section class="section section-flush">
+      <div class="container">
+        <img class="about-hero" src="images/hero.jpg" alt="そっと+ のロゴと、ビタミンC のパッケージ" width="1600" height="900">
+
+        <div class="prose">
+          <h2>名前の由来</h2>
+          <p>「そっと+」は、<strong>毎日にそっと寄りそう</strong>という気持ちと、<strong>いつもの食事にひとつプラスする</strong>という意味を合わせた名前です。</p>
+          <p>ロゴの黄色い「+」は、サプリメントのつぶを並べて作った形です。いつもの食事に、小さなつぶをそっとプラスする。そんなブランドの考え方を表しています。</p>
+
+          <h2>3つの約束</h2>
+          <p><strong>1. 効果を大げさに書きません。</strong><br>「これを飲めば○○に効く」といった表現は使いません。サプリメントは薬ではなく、食事で足りない栄養を補うものです。このサイトに載せているのは、入っている成分とその量だけです。</p>
+          <p><strong>2. 原材料と成分量を、すべて公開します。</strong><br>何がどれだけ入っているかを、商品ページにすべて載せています。</p>
+          <p><strong>3. 続けやすい形にします。</strong><br>つぶは直径およそ8ミリ、目安は1日2粒です。飲む量を増やさずに、毎日続けられるようにしました。</p>
+
+          <h2>このサイトについて</h2>
+          <p>このサイトは、選考課題「Webサイトを1つ作る」のために作成したデモサイトです。同じ「そっと+」の設定で、在庫管理アプリとオンラインストアも作成しています。</p>
+          <table class="info-table">
+            <tr><th scope="row">使った技術</th><td>HTML、CSS、JavaScript（ライブラリは使っていません）</td></tr>
+            <tr><th scope="row">公開先</th><td>GitHub Pages</td></tr>
+            <tr><th scope="row">画像</th><td>ロゴと商品画像は、画像生成AI（ChatGPT）で作成</td></tr>
+            <tr><th scope="row">文字</th><td>Google Fonts「Zen Maru Gothic」</td></tr>
+            <tr><th scope="row">制作の進め方</th><td>AI（Claude Code）と対話しながら、調べて作成。できあがったものを別のAI（Codex・Gemini など）にも見直してもらい、指摘を確かめて直しました</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <p class="footer-brand">そっと<span>+</span></p>
+        <ul class="footer-nav">
+          <li><a href="index.html">トップ</a></li>
+          <li><a href="products.html">商品紹介</a></li>
+          <li><a href="about.html">ブランドについて</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
+      </div>
+      <p class="footer-note">このサイトは選考課題として作成したデモサイトです。「そっと+」は架空のブランドで、掲載している商品・価格・成分はすべて見本です。<br>&copy; <span id="year">2026</span> そっと+（デモ）</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

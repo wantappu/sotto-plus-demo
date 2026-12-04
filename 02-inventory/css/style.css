@@ -1,0 +1,910 @@
+/* ==========================================================
+   そっと+ 在庫管理 スタイル
+   社内のスタッフが毎日使う画面なので、① のWebサイトより
+   落ち着いた見た目にしている。
+   ・背景はうすいグレー、箱は白に細い線（影や大きな角丸は使わない）
+   ・ブランドの緑は、押すボタンと「いま開いているタブ」だけに使う
+   ・赤・黄・青などの色は、状態を見分けるラベルだけに使う
+   ========================================================== */
+
+:root {
+  --accent: #3f6b2f;        /* ブランドの緑。大事なボタンだけに使う */
+  --accent-dark: #2e4f22;
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --text: #1f2933;
+  --muted: #5b6673;
+  --line: #d8dde3;
+  --line-strong: #aeb7c2;
+  --focus: #1d5fbf;
+  --error: #b3261e;
+  --error-soft: #fbe9e7;
+  --radius: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* パソコンに入っている文字をそのまま使う（読み込みが速く、業務用の画面らしい見た目になる） */
+  font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* hidden 属性を付けた要素は必ず隠す */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- 上の帯・ヘッダー ---------- */
+.demo-bar {
+  margin: 0;
+  padding: 5px 20px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 56px;
+}
+
+.logo {
+  width: auto;
+  height: 26px;
+}
+
+.app-header h1 {
+  margin: 0;
+  padding-left: 14px;
+  font-size: 19px;
+  border-left: 1px solid var(--line);
+}
+
+/* ---------- 画面を切り替えるタブ ---------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  flex: 0 1 auto;
+  min-width: 112px;
+  min-height: 48px;           /* 指でも押しやすい高さ */
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* いま開いている画面のタブ（app.js が aria-current を付ける） */
+.tab[aria-current="page"] {
+  color: var(--accent-dark);
+  border-bottom-color: var(--accent);
+}
+
+/* 未出荷の注文の件数（出荷を止めている注文も数える） */
+.tab-count {
+  min-width: 22px;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--surface);
+  background: var(--muted);
+  border-radius: 999px;
+}
+
+.tab[aria-current="page"] .tab-count {
+  background: var(--accent);
+}
+
+.view {
+  padding-top: 20px;
+}
+
+/* ---------- 確認してほしいことを知らせる箱 ---------- */
+.notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  font-size: 14px;
+  background: #fff8e1;
+  border: 1px solid #e0c35a;
+  border-radius: var(--radius);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice-title {
+  font-weight: 700;
+}
+
+.notice ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.notice .small-button {
+  flex: none;
+}
+
+/* 赤い警告の箱（保存できなかったとき・保存データを読めなかったとき）。
+   下にスクロールしていても見えるよう、画面の上に貼り付ける。
+   読めなかったときの箱はボタンが多く場所を取るので、下の .notice-stack で貼り付けをやめている。 */
+.notice-error {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  align-items: center;
+  margin: 16px 0 0;
+  font-weight: 700;
+  color: var(--error);
+  background: var(--error-soft);
+  border-color: var(--error);
+}
+
+.notice-detail {
+  margin-top: 4px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+/* 説明の下にボタンを並べる形 */
+.notice-stack {
+  position: static;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.notice-stack .button-row {
+  margin-top: 0;
+}
+
+/* 「注文の一覧へ進む」。スマホの幅のときだけ出す */
+.jump-link {
+  display: none;
+  margin-bottom: 8px;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-dark);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* ---------- まとめの数字 ---------- */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.tile {
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tile-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tile-value {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-value small {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---------- カード（白い箱） ---------- */
+.card {
+  margin-bottom: 16px;
+  padding: 20px 24px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+/* 入力フォームは横に広がりすぎないようにする */
+.card.narrow {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+/* 広い箱の中に置くフォームも、入力欄が横に長くなりすぎないようにする */
+.narrow-form {
+  max-width: 720px;
+}
+
+.form-note {
+  margin: 10px 0 0;
+}
+
+/* 見出しを押すと開く箱（発送元の設定） */
+details.card {
+  padding-bottom: 20px;
+}
+
+details.card > summary {
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+details.card[open] > summary {
+  margin-bottom: 16px;
+}
+
+.hint {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.empty {
+  margin: 16px 0 0;
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.form-grid .card {
+  min-width: 0;   /* 中の表が広くても、箱が画面からはみ出さないようにする */
+  margin-bottom: 0;
+}
+
+/* ---------- 表 ---------- */
+/* スマホでは表が画面より広くなるので、表の部分だけ横にスクロールさせる */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  font-size: 15px;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+thead th {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--bg);
+  border-bottom-color: var(--line-strong);
+}
+
+/* 数字は右にそろえ、桁の幅をそろえる */
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+td.stock {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* 出荷待ちが在庫より多い */
+td.is-short {
+  font-weight: 700;
+  color: var(--error);
+}
+
+.code {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ---------- 状態・種類のラベル ---------- */
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+.badge-ok   { color: #23522b; background: #e2efdf; }
+.badge-low  { color: #6b4e00; background: #fbefc4; }
+.badge-none { color: var(--error); background: var(--error-soft); }
+.badge-in   { color: #1f4a66; background: #e1edf5; }
+.badge-out  { color: #7a3c06; background: #f8e6d6; }
+.badge-plain { color: var(--muted); background: var(--bg); border: 1px solid var(--line); }
+
+/* ---------- フォーム ---------- */
+.field {
+  min-width: 0;
+  margin: 0 0 16px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field > label {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.optional {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+[aria-invalid="true"] {
+  border-color: var(--error);
+  box-shadow: 0 0 0 1px var(--error);
+}
+
+.error-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--error);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  margin: 8px 0 4px;
+}
+
+.filters .field {
+  min-width: 220px;
+}
+
+.filters .hint {
+  margin-bottom: 28px;
+}
+
+/* ---------- ボタン ---------- */
+.button {
+  min-height: 44px;
+  padding: 8px 22px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+/* 押せない状態のボタン */
+.button:disabled {
+  color: var(--muted);
+  background: var(--line);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.button-large {
+  width: 100%;
+  min-height: 52px;
+  font-size: 17px;
+}
+
+.button-outline {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+
+.button-outline:hover {
+  background: var(--bg);
+  border-color: var(--muted);
+}
+
+.button-danger {
+  color: var(--error);
+  background: var(--surface);
+  border-color: var(--error);
+}
+
+.button-danger:hover {
+  color: var(--surface);
+  background: var(--error);
+  border-color: var(--error);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.small-button {
+  min-height: 36px;
+  padding: 3px 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.small-button:hover {
+  background: var(--bg);
+  border-color: var(--muted);
+}
+
+.small-button.is-danger {
+  color: var(--error);
+  border-color: var(--error);
+}
+
+.small-button.is-danger:hover {
+  color: var(--surface);
+  background: var(--error);
+}
+
+/* ---------- 注文・出荷 ---------- */
+/* 1→2→3 の手順 */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--muted);
+  border-radius: 50%;
+}
+
+.steps h3 {
+  margin: 2px 0 4px;
+  font-size: 16px;
+}
+
+.steps .button-row {
+  margin-top: 0;
+}
+
+.steps .hint:last-child {
+  margin-bottom: 0;
+}
+
+.steps .button-row + .hint {
+  margin-top: 6px;
+}
+
+/* 押すと開く「使い方」 */
+.steps-help {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.steps-help summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.steps-help ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.steps-help li {
+  margin-bottom: 4px;
+}
+
+/* 注文の一覧。1件を1行にして、左から「注文・お届け先・商品・操作」を並べる。
+   見出しの行（.order-columns）と各行（.order）で、同じ列の幅を使う。 */
+.order-columns,
+.order {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1.4fr) minmax(0, 1fr) 150px;
+  gap: 4px 20px;
+}
+
+.order-columns {
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.order {
+  align-items: start;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+
+.order-head h3 {
+  flex-basis: 100%;   /* 注文番号だけで1行使う */
+  margin: 0;
+  font-size: 16px;
+}
+
+.order-head .code {
+  flex-basis: 100%;
+}
+
+.order-address {
+  margin: 0;
+  font-size: 15px;
+}
+
+.order-address span,
+.order-address strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.order-items {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  list-style: none;
+}
+
+.order-items li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.order-problems {
+  margin: 6px 0 0;
+  padding: 6px 10px 6px 26px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--error);
+  background: var(--error-soft);
+  border-radius: var(--radius);
+}
+
+/* 操作のボタンは縦に並べる */
+.order-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-actions .button {
+  padding-inline: 8px;
+}
+
+/* 「その他の操作」。押すと、消す・取り消すなどのボタンが出る */
+.order-more {
+  font-size: 13px;
+}
+
+.order-more summary {
+  padding: 4px 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.order-more .small-button {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* ---------- お知らせ（画面の下に出る） ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  max-width: calc(100% - 40px);
+  padding: 12px 20px;
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--text);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transform: translateX(-50%);
+  pointer-events: none;   /* お知らせが出ているあいだも、下にあるボタンを押せるようにする */
+}
+
+.app-footer {
+  padding: 24px 20px 40px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.app-footer p {
+  margin: 0;
+}
+
+/* ---------- スマホ対応（幅 768px 以下） ---------- */
+@media (max-width: 768px) {
+  .tabs {
+    gap: 0;
+    padding-inline: 4px;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0;
+    padding: 4px 0;
+    font-size: 12px;
+    white-space: nowrap;   /* タブの名前が途中で折り返さないように */
+  }
+
+  .view {
+    padding-top: 16px;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  /* スマホでは見出しの行を隠し、1件の中身を縦に並べる */
+  .order-columns {
+    display: none;
+  }
+
+  .order {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-inline: 0;
+  }
+
+  .order-head h3,
+  .order-head .code {
+    flex-basis: auto;
+  }
+
+  .order-more .small-button {
+    width: auto;
+    margin-right: 6px;
+  }
+
+  .summary {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  /* .stack-table を付けた表（在庫一覧・入出庫の記録・商品の一覧）は、スマホでは横スクロールにせず、
+     1件ずつカードのように縦に並べる */
+  .stack-table thead {
+    display: none;
+  }
+
+  .stack-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px 12px;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stack-table td {
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    border: 0;
+  }
+
+  /* 商品名・状態・ボタンは横幅いっぱいに使う */
+  .stack-table td:not([data-label]) {
+    grid-column: 1 / -1;
+  }
+
+  /* 見出しの代わりに、数字の前に「現在の在庫」などの名前を出す */
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* 入出庫の記録: 商品名を1行目に出し、メモが空のときはその行を出さない */
+  .movement-table .movement-product {
+    order: -1;
+    font-weight: 700;
+  }
+
+  .movement-table td:empty {
+    display: none;
+  }
+
+  .stack-table .actions .small-button {
+    flex: 1;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+  }
+
+  .tile-value {
+    font-size: 24px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* せまい画面では、入力欄を1列にして、選んだ商品名や入力した内容を読みやすくする */
+  .field-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .notice {
+    flex-direction: column;
+  }
+
+  .jump-link {
+    display: block;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .filters .field {
+    flex: 1 1 100%;
+    margin-bottom: 0;
+  }
+
+  .filters .hint {
+    margin-bottom: 8px;
+  }
+}

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>在庫管理 ｜ そっと+（デモ）</title>
+  <meta name="description" content="商品を登録し、入庫・出庫を登録すると、現在の在庫数が分かる在庫管理アプリのデモです。ECサイトの注文の取り込みと、伝票用データの作成もできます。">
+  <meta name="robots" content="noindex">
+  <!-- このページが読み込んでよいもの・通信してよい先を、ブラウザに伝える（Content-Security-Policy）。
+       ・スクリプト、スタイル、画像は、このサイト自身のファイルだけ
+       ・connect-src 'none' … 外部へのデータの送信を、ブラウザの側でも禁止する
+       ・form-action 'none' … フォームの内容をどこにも送らせない
+       万一、取り込んだデータにスクリプトがまぎれこんでも、動かない・外に送れないようにするための二重の守り。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <p class="demo-bar">選考課題として作成したデモです。データはこのブラウザの中だけに保存され、外部には送信されません。</p>
+
+  <header class="app-header">
+    <div class="container header-inner">
+      <img class="logo" src="images/logo.png" alt="そっと+" width="640" height="221">
+      <h1>在庫管理</h1>
+    </div>
+    <!-- 画面の切り替え。リンク先の #stock などを app.js が見て、表示する画面を変える -->
+    <nav class="container tabs" aria-label="画面の切り替え">
+      <a class="tab" href="#stock">在庫一覧</a>
+      <a class="tab" href="#in">入庫登録</a>
+      <a class="tab" href="#orders">注文・出荷<span class="tab-count" id="tab-orders-count" hidden></span></a>
+      <a class="tab" href="#history">入出庫履歴</a>
+      <a class="tab" href="#products">商品管理</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- 保存してあるデータを読めなかったときだけ出す。ここで選ぶまで、何も保存しない -->
+    <div class="notice notice-error notice-stack" id="load-error" role="alert" hidden>
+      <div>
+        <p>保存されているデータを読み込めませんでした。</p>
+        <p class="notice-detail">データが破損しているか、このアプリ以外の内容が入っています。元のデータは削除せずに残しています。現在は空の状態で表示しており、下のどちらかを選ぶまで何も保存されません。</p>
+      </div>
+      <div class="button-row">
+        <button class="small-button" type="button" id="load-error-download">読み込めなかったデータをファイルに保存</button>
+        <button class="small-button is-danger" type="button" id="load-error-reset">サンプルデータで初期化</button>
+      </div>
+    </div>
+
+    <!-- 保存できなかったときだけ出す警告（その操作は記録していない） -->
+    <div class="notice notice-error" id="save-warning" role="alert" hidden>
+      <p id="save-warning-text"></p>
+      <button class="small-button" type="button" id="save-warning-close">閉じる</button>
+    </div>
+
+    <!-- ================= 画面1: 在庫一覧 ================= -->
+    <section id="view-stock" class="view" aria-labelledby="stock-title">
+      <div class="summary">
+        <div class="tile">
+          <p class="tile-label">登録商品数</p>
+          <p class="tile-value"><span id="summary-products">0</span><small>種類</small></p>
+        </div>
+        <div class="tile">
+          <p class="tile-label">在庫の合計</p>
+          <p class="tile-value"><span id="summary-stock">0</span><small>個</small></p>
+        </div>
+        <div class="tile">
+          <p class="tile-label">残りわずか・在庫なし</p>
+          <p class="tile-value"><span id="summary-alert">0</span><small>種類</small></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="stock-title">在庫一覧</h2>
+        <p class="hint">「出荷待ち」は未出荷の注文に含まれる数量、「出荷後の残り」は現在の在庫から出荷待ちを引いた数量です。</p>
+        <div class="table-wrap">
+          <table class="stack-table">
+            <thead>
+              <tr>
+                <th scope="col">商品</th>
+                <th scope="col" class="num">現在の在庫</th>
+                <th scope="col" class="num">出荷待ち</th>
+                <th scope="col" class="num">出荷後の残り</th>
+                <th scope="col">状態</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="stock-body"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="stock-empty" hidden>商品が登録されていません。「商品管理」で商品を登録してください。</p>
+        <div class="button-row">
+          <button class="button button-outline" type="button" id="csv-stock">在庫一覧をCSVで保存</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 画面2: 入庫登録 ================= -->
+    <section id="view-in" class="view" aria-labelledby="in-title" hidden>
+      <div class="card narrow">
+        <h2 id="in-title">入庫を登録する</h2>
+        <p class="hint">仕入れや返品などで在庫が増えたときに登録します。出庫の登録は「注文・出荷」で行います。</p>
+        <form id="in-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="in-product">商品</label>
+              <select id="in-product" name="productId" aria-describedby="in-productId-error in-stock-hint"></select>
+              <p class="hint" id="in-stock-hint"></p>
+              <p class="error-text" id="in-productId-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="in-quantity">数量</label>
+              <input type="number" id="in-quantity" name="quantity" min="1" step="1" inputmode="numeric" aria-describedby="in-quantity-error">
+              <p class="error-text" id="in-quantity-error" role="alert"></p>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="in-date">日付</label>
+              <input type="date" id="in-date" name="date" aria-describedby="in-date-error">
+              <p class="error-text" id="in-date-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="in-note">メモ <span class="optional">任意</span></label>
+              <input type="text" id="in-note" name="note" maxlength="100" placeholder="例: 追加入荷、返品" aria-describedby="in-note-error">
+              <p class="error-text" id="in-note-error" role="alert"></p>
+            </div>
+          </div>
+
+          <button class="button button-large" type="submit">入庫を登録する</button>
+        </form>
+      </div>
+
+      <div class="card narrow">
+        <h2>入庫履歴（最新5件）</h2>
+        <p class="hint">入力ミスは「取消」で取り消せます。</p>
+        <div class="table-wrap">
+          <table class="stack-table movement-table">
+            <thead>
+              <tr>
+                <th scope="col">日付</th>
+                <th scope="col">種類</th>
+                <th scope="col">商品</th>
+                <th scope="col" class="num">数量</th>
+                <th scope="col">メモ</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="recent-body" class="movement-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="recent-empty" hidden>入庫の履歴はありません。</p>
+      </div>
+    </section>
+
+    <!-- ================= 画面3: 注文・出荷 ================= -->
+    <section id="view-orders" class="view" aria-labelledby="orders-title" hidden>
+      <div class="card">
+        <h2 id="orders-title">注文・出荷</h2>
+        <button class="jump-link" type="button" id="jump-orders">↓ 注文一覧へ</button>
+        <!-- ふだん使うボタンだけを並べる。くわしい説明は下の「使い方」に入れて、押すと開く -->
+        <ol class="steps">
+          <li>
+            <div>
+              <h3>注文を取り込む</h3>
+              <div class="button-row">
+                <button class="button" type="button" id="import-button">注文CSVを選択</button>
+                <button class="button button-outline" type="button" id="sample-orders">サンプル注文を追加</button>
+              </div>
+              <input type="file" id="import-file" accept=".csv,text/csv" hidden>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>ヤマト伝票用データを作成する</h3>
+              <div class="button-row">
+                <button class="button" type="button" id="export-yamato">伝票用データを保存</button>
+              </div>
+              <p class="hint" id="export-yamato-hint"></p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>発送後に「出荷済みにする」</h3>
+              <p class="hint">注文一覧のボタンを押すと、在庫から自動で出庫されます。</p>
+            </div>
+          </li>
+        </ol>
+
+        <details class="steps-help">
+          <summary>使い方の詳細</summary>
+          <ol>
+            <li>オンラインストア（Shopify）の管理画面で「注文管理」→「エクスポート」を選び、書き出したCSVファイルを「注文CSVを選択」で指定します。取り込み対象は、未出荷かつキャンセルされていない注文です。試す場合は <a href="sample/shopify-orders-sample.csv" download>見本のCSV</a> を保存して指定してください。</li>
+            <li>在庫を引き当てられた未出荷の注文のうち、伝票用データが未作成のものを、ヤマト運輸「B2クラウド」の基本レイアウトのCSVファイルとして保存します。在庫は注文日時の古い順に引き当てます。作り直す場合は、注文の「その他の操作」から「伝票用データを作り直す」を押してください。このアプリが行うのはCSVファイルの作成までです。伝票の発行には、ヤマト運輸との契約と、B2クラウドの画面でこのCSVを取り込む操作が必要です。</li>
+            <li>注文ごとの「出荷済みにする」を押すと、注文の数量が「出庫」として自動で登録され、在庫が減ります。出荷後は、「その他の操作」から顧客情報（氏名・住所・電話番号）を削除できます。</li>
+            <li>取り込み後にオンラインストア側でキャンセル・出荷済みになった注文は、CSVを再度取り込むと「要確認」になり、出荷と伝票用データの作成を停止します。支払い済みと確認できない注文も、同様に停止します。</li>
+          </ol>
+          <p class="hint">このデモには、実在の顧客情報を入力しないでください。取り込んだ内容は、このブラウザ内に暗号化されずに保存されます。</p>
+        </details>
+      </div>
+
+      <div class="card">
+        <!-- 注文の取り込み・伝票用データの作成の結果で、確認が必要なことがあったときに出す -->
+        <div class="notice" id="order-notice" role="status" hidden>
+          <div>
+            <p class="notice-title" id="order-notice-title"></p>
+            <ul id="order-notice-list"></ul>
+          </div>
+          <button class="small-button" type="button" id="order-notice-close">閉じる</button>
+        </div>
+        <div class="filters">
+          <div class="field">
+            <label for="order-filter">表示する注文</label>
+            <select id="order-filter">
+              <option value="pending">未出荷のみ</option>
+              <option value="shipped">出荷済みのみ</option>
+              <option value="">すべて</option>
+            </select>
+          </div>
+          <p class="hint" id="order-count"></p>
+        </div>
+        <!-- 一覧の見出し（パソコンの幅のときだけ出す） -->
+        <div class="order-columns" id="order-columns" aria-hidden="true">
+          <span>注文</span><span>お届け先</span><span>商品</span><span>操作</span>
+        </div>
+        <div id="order-list" class="order-list"></div>
+        <p class="empty" id="order-empty" hidden>該当する注文はありません。</p>
+      </div>
+
+      <div class="card">
+        <h2 id="out-title">注文以外の出庫を登録する</h2>
+        <p class="hint">破損・サンプル提供・店舗向け出荷など、注文を伴わない出庫に使用します。注文の出荷は、上の「出荷済みにする」で自動的に登録されます。</p>
+        <form id="out-form" class="narrow-form" aria-labelledby="out-title" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="out-product">商品</label>
+              <select id="out-product" name="productId" aria-describedby="out-productId-error out-stock-hint"></select>
+              <p class="hint" id="out-stock-hint"></p>
+              <p class="error-text" id="out-productId-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="out-quantity">数量</label>
+              <input type="number" id="out-quantity" name="quantity" min="1" step="1" inputmode="numeric" aria-describedby="out-quantity-error">
+              <p class="error-text" id="out-quantity-error" role="alert"></p>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="out-date">日付</label>
+              <input type="date" id="out-date" name="date" aria-describedby="out-date-error">
+              <p class="error-text" id="out-date-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="out-note">理由・メモ <span class="optional">任意</span></label>
+              <input type="text" id="out-note" name="note" maxlength="100" placeholder="例: 破損、サンプル提供、店舗向け出荷" aria-describedby="out-note-error">
+              <p class="error-text" id="out-note-error" role="alert"></p>
+            </div>
+          </div>
+
+          <button class="button" type="submit">出庫を登録する</button>
+          <p class="hint form-note">入力ミスは「入出庫履歴」で取り消せます。</p>
+        </form>
+      </div>
+
+      <!-- ふだんは閉じておく。見出しを押すと開く -->
+      <details class="card" id="sender-box">
+        <summary>発送元（伝票の「ご依頼主」）の設定</summary>
+        <form id="sender-form" class="narrow-form" novalidate>
+          <div class="field">
+            <label for="sender-name">名前</label>
+            <input type="text" id="sender-name" name="name" maxlength="32" aria-describedby="sender-name-error">
+            <p class="error-text" id="sender-name-error" role="alert"></p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="sender-zip">郵便番号</label>
+              <input type="text" id="sender-zip" name="zip" maxlength="8" inputmode="numeric" placeholder="例: 420-0000" aria-describedby="sender-zip-error">
+              <p class="error-text" id="sender-zip-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="sender-phone">電話番号</label>
+              <input type="text" id="sender-phone" name="phone" maxlength="15" inputmode="tel" placeholder="例: 054-000-0000" aria-describedby="sender-phone-error">
+              <p class="error-text" id="sender-phone-error" role="alert"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="sender-address">住所</label>
+            <input type="text" id="sender-address" name="address" maxlength="64" aria-describedby="sender-address-error">
+            <p class="error-text" id="sender-address-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="sender-building">建物名 <span class="optional">任意</span></label>
+            <input type="text" id="sender-building" name="building" maxlength="32" aria-describedby="sender-building-error">
+            <p class="error-text" id="sender-building-error" role="alert"></p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="sender-billing">ご請求先顧客コード <span class="optional">契約後に入力</span></label>
+              <input type="text" id="sender-billing" name="billingCode" maxlength="12" inputmode="numeric" aria-describedby="sender-billingCode-error">
+              <p class="error-text" id="sender-billingCode-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="sender-fare">運賃管理番号 <span class="optional">契約後に入力</span></label>
+              <input type="text" id="sender-fare" name="fareNo" maxlength="2" inputmode="numeric" placeholder="例: 01" aria-describedby="sender-fareNo-error">
+              <p class="error-text" id="sender-fareNo-error" role="alert"></p>
+            </div>
+          </div>
+          <p class="hint">この2項目は、ヤマト運輸との契約時に発行される番号です。未入力でも伝票用データは作成できますが、B2クラウドへ取り込む前に入力が必要です。</p>
+          <button class="button" type="submit">保存する</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- ================= 画面4: 入出庫履歴 ================= -->
+    <section id="view-history" class="view" aria-labelledby="history-title" hidden>
+      <div class="card">
+        <h2 id="history-title">入出庫履歴</h2>
+        <p class="hint">入庫・出庫（注文の出荷を含む）の履歴を、新しい順に表示します。</p>
+        <div class="filters">
+          <div class="field">
+            <label for="filter-product">商品で絞り込み</label>
+            <select id="filter-product"></select>
+          </div>
+          <div class="field">
+            <label for="filter-type">種類で絞り込み</label>
+            <select id="filter-type">
+              <option value="">すべて</option>
+              <option value="in">入庫のみ</option>
+              <option value="out">出庫のみ</option>
+            </select>
+          </div>
+          <p class="hint" id="history-count"></p>
+        </div>
+        <div class="table-wrap">
+          <table class="stack-table movement-table">
+            <thead>
+              <tr>
+                <th scope="col">日付</th>
+                <th scope="col">種類</th>
+                <th scope="col">商品</th>
+                <th scope="col" class="num">数量</th>
+                <th scope="col">メモ</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="history-body" class="movement-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="history-empty" hidden>該当する履歴はありません。</p>
+        <div class="button-row">
+          <button class="button button-outline" type="button" id="csv-history">すべての履歴をCSVで保存</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 画面5: 商品管理 ================= -->
+    <section id="view-products" class="view" aria-label="商品管理" hidden>
+      <div class="form-grid">
+        <div class="card">
+          <h2 id="product-form-title">商品を登録する</h2>
+          <form id="product-form" novalidate>
+            <div class="field">
+              <label for="product-code">商品コード</label>
+              <input type="text" id="product-code" name="code" maxlength="20" placeholder="例: SP-004" aria-describedby="product-code-hint product-code-error">
+              <p class="hint" id="product-code-hint">オンラインストアの商品の「SKU」と同じ値にすると、注文と自動で紐づきます。</p>
+              <p class="error-text" id="product-code-error" role="alert"></p>
+            </div>
+
+            <div class="field">
+              <label for="product-name">商品名</label>
+              <input type="text" id="product-name" name="name" maxlength="40" placeholder="例: そっと+ 鉄" aria-describedby="product-name-error">
+              <p class="error-text" id="product-name-error" role="alert"></p>
+            </div>
+
+            <div class="field-row">
+              <div class="field" id="product-initial-field">
+                <label for="product-initial">初期在庫数</label>
+                <input type="number" id="product-initial" name="initialStock" min="0" step="1" value="0" inputmode="numeric" aria-describedby="product-initialStock-error">
+                <p class="error-text" id="product-initialStock-error" role="alert"></p>
+              </div>
+              <div class="field">
+                <label for="product-alert">発注の目安</label>
+                <input type="number" id="product-alert" name="alertLevel" min="0" step="1" value="10" inputmode="numeric" aria-describedby="product-alertLevel-error">
+                <p class="error-text" id="product-alertLevel-error" role="alert"></p>
+              </div>
+            </div>
+            <p class="hint" id="product-initial-hint">初期在庫数は、本日付の入庫として登録されます。</p>
+            <p class="hint">出荷後の残り（在庫 − 出荷待ち）が「発注の目安」以下になると、「残りわずか」と表示します。</p>
+
+            <div class="button-row">
+              <button class="button" type="submit" id="product-submit">登録する</button>
+              <button class="button button-outline" type="button" id="product-cancel" hidden>キャンセル</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>登録商品一覧</h2>
+          <div class="table-wrap">
+            <table class="stack-table">
+              <thead>
+                <tr>
+                  <th scope="col">商品</th>
+                  <th scope="col" class="num">発注の目安</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody id="product-body"></tbody>
+            </table>
+          </div>
+          <p class="empty" id="product-empty" hidden>商品が登録されていません。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>デモ用データの操作</h2>
+        <p class="hint">動作確認のあと、初期状態に戻す場合に使用します。</p>
+        <div class="button-row">
+          <button class="button button-outline" type="button" id="reset-sample">サンプルデータに戻す</button>
+          <button class="button button-danger" type="button" id="clear-all">すべてのデータを削除</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>選考課題として作成したデモアプリです。「そっと+」は架空のブランドで、サンプルの顧客情報もすべて架空です。</p>
+  </footer>
+
+  <!-- 操作の結果を知らせる小さなメッセージ -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 読み込む順番が大事: store.js（データと計算）→ exchange.js（ほかのシステムとやり取りするCSV）→ app.js（画面） -->
+  <script src="js/store.js"></script>
+  <script src="js/exchange.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

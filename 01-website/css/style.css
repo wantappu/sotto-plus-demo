@@ -1,0 +1,857 @@
+/* ==========================================================
+   そっと+ デモサイト 共通スタイル
+   構成: 1.色などの変数 → 2.全体 → 3.ヘッダー → 4.共通部品
+         → 5.各ページ → 6.フッター → 7.スマホ対応
+   ========================================================== */
+
+/* ---------- 1. 変数（色・角丸などをここで一括管理） ---------- */
+:root {
+  --green: #3f6b2f;        /* ロゴの緑 */
+  --green-dark: #2e4f22;
+  --yellow: #f2be00;       /* ロゴの黄色 */
+  --yellow-soft: #fbe9a6;  /* ビタミンC の袋の色 */
+  --blue-soft: #d3e7f3;    /* ミネラルの袋の色 */
+  --orange-soft: #f9d2ae;  /* マルチビタミンの袋の色 */
+  --cream: #fdf6ec;        /* ページの背景 */
+  --cream-deep: #faeee4;   /* 商品写真の背景と同じ色 */
+  --white: #ffffff;
+  --text: #3b3a33;
+  --muted: #6b6a60;
+  --line: #eadfce;
+  --error: #b3261e;
+  --radius: 20px;
+  --shadow: 0 6px 20px rgba(84, 66, 30, 0.08);
+}
+
+/* ---------- 2. 全体 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px; /* ページ内リンクで見出しがヘッダーに隠れないように */
+}
+
+body {
+  margin: 0;
+  font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 16px;
+  line-height: 1.9;
+  color: var(--text);
+  background: var(--cream);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: var(--green);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.5;
+  color: var(--green-dark);
+  text-wrap: balance;
+}
+
+.container {
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+/* キーボード操作のときだけ、選択中の要素をはっきり見せる */
+:focus-visible {
+  outline: 3px solid var(--green-dark);
+  outline-offset: 3px;
+}
+
+/* フッターは背景が濃い緑なので、同じ色の枠では見えない。フッターの中だけ黄色にする */
+.site-footer :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* ---------- 3. デモ表示の帯・ヘッダー ---------- */
+.demo-bar {
+  margin: 0;
+  padding: 6px 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--white);
+  background: var(--green);
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 68px;
+}
+
+.logo img {
+  width: auto;
+  height: 40px;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  display: block;
+  padding: 8px 16px;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: 999px;
+}
+
+.site-nav a:hover {
+  background: var(--cream);
+}
+
+/* いま開いているページのメニュー（main.js が aria-current を付ける） */
+.site-nav a[aria-current="page"] {
+  color: var(--white);
+  background: var(--green);
+}
+
+/* スマホ用のメニューボタン（パソコン幅では隠す） */
+.menu-button {
+  display: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.menu-button span {
+  display: block;
+  height: 3px;
+  margin: 4px 0;
+  background: var(--green);
+  border-radius: 3px;
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+/* メニューが開いているとき（main.js が aria-expanded を true にする）は、三本線を × にする */
+.menu-button[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.menu-button[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.menu-button[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* ---------- 4. 共通部品 ---------- */
+.section {
+  padding: 72px 0;
+}
+
+/* 上の余白をなくしたいセクション用（ページの見出しのすぐ下に続く部分） */
+.section-flush {
+  padding-top: 0;
+}
+
+.section-white {
+  background: var(--white);
+}
+
+.section-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  text-align: center;
+}
+
+.section-lead {
+  margin: 0 auto 40px;
+  max-width: 640px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.button {
+  display: inline-block;
+  padding: 12px 32px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--white);
+  text-decoration: none;
+  background: var(--green);
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.button:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+  transform: translateY(-2px);
+}
+
+.button-outline {
+  color: var(--green);
+  background: transparent;
+}
+
+.button-outline:hover {
+  color: var(--white);
+}
+
+.page-head {
+  padding: 56px 0 40px;
+  text-align: center;
+}
+
+.page-head h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+}
+
+.page-head p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.note {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- 5-1. トップページ ---------- */
+.hero {
+  padding: 56px 0 72px;
+  background:
+    radial-gradient(circle at 85% 20%, var(--yellow-soft) 0, transparent 38%),
+    var(--cream);
+}
+
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.hero h1 {
+  margin: 0 0 16px;
+  font-size: 44px;
+  letter-spacing: 0.04em;
+}
+
+.hero-lead {
+  margin: 0 0 28px;
+  font-size: 18px;
+}
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero-image img {
+  border-radius: 32px;
+  box-shadow: var(--shadow);
+}
+
+/* こだわり3つ */
+.feature-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  padding: 28px 24px;
+  text-align: center;
+  background: var(--cream);
+  border-radius: var(--radius);
+}
+
+.feature-number {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  font-weight: 700;
+  color: var(--green-dark);
+  background: var(--yellow-soft);
+  border-radius: 50%;
+}
+
+.feature h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.feature p {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* 商品カード */
+.product-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin: 0 0 40px;
+  padding: 0;
+  list-style: none;
+}
+
+.product-card {
+  overflow: hidden;
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform 0.2s;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+}
+
+.product-card a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-card-body {
+  padding: 16px 20px 22px;
+  border-top: 6px solid var(--accent, var(--yellow-soft));
+}
+
+.product-card h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.product-card p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.price {
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+/* 商品カードの中では、説明文用の「.product-card p」（グレー・小さい字）のほうが
+   「.price」より強いので、カードの中の価格として書き直す */
+.product-card .price {
+  margin-top: 8px;
+  font-size: 17px;
+  color: var(--green-dark);
+}
+
+.price small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* 商品ごとの色（袋の色に合わせる） */
+.accent-yellow { --accent: var(--yellow-soft); }
+.accent-blue   { --accent: var(--blue-soft); }
+.accent-orange { --accent: var(--orange-soft); }
+
+.center {
+  text-align: center;
+}
+
+/* よくある質問（details 要素なので JavaScript なしで開閉できる） */
+.faq {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.faq details {
+  margin-bottom: 12px;
+  background: var(--cream);
+  border-radius: 14px;
+}
+
+.faq summary {
+  padding: 16px 20px;
+  font-weight: 700;
+  color: var(--green-dark);
+  cursor: pointer;
+}
+
+.faq details p {
+  margin: 0;
+  padding: 0 20px 18px;
+}
+
+/* ---------- 5-2. 商品ページ ---------- */
+.product {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 40px;
+  align-items: center;
+  margin-bottom: 40px;
+  padding: 32px;
+  background: var(--white);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+}
+
+/* 2つ目だけ写真を右側にして、単調にならないようにする */
+.product:nth-of-type(even) .product-image {
+  order: 2;
+}
+
+.product-image img {
+  border-radius: var(--radius);
+}
+
+.product-tag {
+  display: inline-block;
+  padding: 2px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-dark);
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.product h2 {
+  margin: 8px 0 8px;
+  font-size: 28px;
+}
+
+.product-price {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+
+.spec {
+  width: 100%;
+  margin-top: 16px;
+  font-size: 15px;
+  border-collapse: collapse;
+}
+
+.spec th,
+.spec td {
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+
+.spec th {
+  width: 8.5em;
+  font-weight: 700;
+  color: var(--green-dark);
+  white-space: nowrap;
+}
+
+/* 成分の一覧。「成分名 …… 量」を1行ずつ並べ、量は右にそろえる */
+.nutrients {
+  max-width: 300px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nutrients li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 2px 0;
+  border-bottom: 1px dotted var(--line);
+}
+
+.nutrients li:last-child {
+  border-bottom: 0;
+}
+
+.nutrients .amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.caution {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 28px;
+  background: var(--white);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.caution h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.caution ul {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 15px;
+}
+
+/* ---------- 5-3. ブランドについて ---------- */
+.prose {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.prose h2 {
+  margin: 48px 0 12px;
+  padding-left: 14px;
+  font-size: 24px;
+  border-left: 8px solid var(--yellow);
+  border-radius: 4px;
+}
+
+.prose h2:first-child {
+  margin-top: 0;
+}
+
+.about-hero {
+  margin: 0 auto 48px;
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+}
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--white);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.info-table th,
+.info-table td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.info-table tr:last-child th,
+.info-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.info-table th {
+  width: 9em;
+  color: var(--green-dark);
+  background: var(--cream-deep);
+}
+
+/* ---------- 5-4. お問い合わせ ---------- */
+.form-box {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 32px;
+  background: var(--white);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+}
+
+.field {
+  margin-bottom: 22px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.required {
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  color: var(--white);
+  background: var(--green);
+  border-radius: 999px;
+}
+
+.field input[type="text"],
+.field input[type="email"],
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--cream);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+
+.field textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+
+/* 上の「.field input[type="text"]」より弱いと赤くならないので、同じ強さの書き方にそろえる */
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field-check label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.field-check input {
+  width: 20px;
+  height: 20px;
+  margin-top: 6px;
+  accent-color: var(--green);
+}
+
+.error-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--error);
+}
+
+.counter {
+  margin: 4px 0 0;
+  font-size: 13px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.result h2 {
+  margin-top: 0;
+}
+
+.result dl {
+  margin: 16px 0 24px;
+  padding: 16px 20px;
+  background: var(--cream);
+  border-radius: 14px;
+}
+
+.result dt {
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.result dd {
+  margin: 0 0 12px;
+  white-space: pre-wrap;   /* 入力した改行をそのまま表示する */
+  overflow-wrap: anywhere;
+}
+
+.result dd:last-child {
+  margin-bottom: 0;
+}
+
+/* hidden 属性を付けた要素は必ず隠す */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- 6. フッター ---------- */
+.site-footer {
+  padding: 40px 0 28px;
+  color: var(--white);
+  background: var(--green-dark);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: space-between;
+}
+
+.footer-brand {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.footer-brand span {
+  color: var(--yellow);
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer a {
+  color: var(--white);
+}
+
+.footer-note {
+  margin: 24px 0 0;
+  padding-top: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* ---------- 7. スマホ・タブレット対応（幅 768px 以下） ---------- */
+@media (max-width: 768px) {
+  .menu-button {
+    display: block;
+  }
+
+  /* メニューは閉じておき、ボタンを押すと .is-open が付いて開く */
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 12px 20px 20px;
+    background: var(--white);
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+
+  .site-nav.is-open {
+    display: block;
+  }
+
+  .site-nav ul {
+    flex-direction: column;
+  }
+
+  .site-nav a {
+    padding: 12px 16px;
+  }
+
+  .section {
+    padding: 52px 0;
+  }
+
+  .hero {
+    padding: 36px 0 52px;
+  }
+
+  .hero-inner,
+  .feature-list,
+  .product-cards,
+  .product {
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    font-size: 32px;
+  }
+
+  .hero-lead {
+    font-size: 16px;
+  }
+
+  .section-title {
+    font-size: 24px;
+  }
+
+  .page-head h1 {
+    font-size: 26px;
+  }
+
+  .product {
+    gap: 20px;
+    padding: 20px;
+  }
+
+  /* スマホでは写真をいつも上にする */
+  .product:nth-of-type(even) .product-image {
+    order: 0;
+  }
+
+  .product h2 {
+    font-size: 24px;
+  }
+
+  .form-box {
+    padding: 24px 20px;
+  }
+
+  .info-table th {
+    width: 6.5em;
+  }
+
+  /* スマホでは、表の「見出し」と「中身」を横に並べず、縦に積む。
+     横に並べると、見出しが途中で折れたり、中身の幅がせまくなって読みにくいため。 */
+  .spec th,
+  .spec td,
+  .info-table th,
+  .info-table td {
+    display: block;
+    width: auto;
+  }
+
+  .spec th,
+  .info-table th {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .spec td {
+    padding-top: 4px;
+    border-top: 0;
+  }
+
+  .info-table td {
+    padding-top: 6px;
+  }
+
+  .nutrients {
+    max-width: none;
+  }
+}
+
+/* 動きを減らす設定にしている人には、アニメーションを止める */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .button,
+  .product-card {
+    transition: none;
+  }
+}

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>そっと+ ｜ まいにちのつぶ（架空ブランドのデモサイト）</title>
+  <meta name="description" content="そっと+（そっとプラス）は、毎日の食事にそっと寄りそうサプリメントの架空ブランドです。選考課題として作成したデモサイトです。">
+  <!-- 架空のブランドなので、検索結果には出ないようにする -->
+  <meta name="robots" content="noindex">
+  <!-- このページが読み込んでよいものを、ブラウザに伝える（Content-Security-Policy）。
+       自分のサイトのファイルと、文字のデザイン（Google Fonts）だけを許可する。
+       form-action 'none' … お問い合わせフォームの内容を、どこにも送らせない（このサイトは送信しないデモのため）。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <p class="demo-bar">このサイトは選考課題として作成した架空ブランドのデモサイトです。商品は実在しません。</p>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><img src="images/logo.png" alt="そっと+ トップページへ" width="640" height="221"></a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="メニューを開く">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="メインメニュー">
+        <ul>
+          <li><a href="index.html">トップ</a></li>
+          <li><a href="products.html">商品紹介</a></li>
+          <li><a href="about.html">ブランドについて</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- いちばん上の大きな紹介 -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div>
+          <h1>まいにちに、<br>そっと プラス。</h1>
+          <p class="hero-lead">そっと+（そっとプラス）は、毎日の食事にそっと寄りそう、シンプルなサプリメントのブランドです。</p>
+          <div class="hero-buttons">
+            <a class="button" href="products.html">商品を見る</a>
+            <a class="button button-outline" href="about.html">ブランドについて</a>
+          </div>
+        </div>
+        <div class="hero-image">
+          <img src="images/product-vitamin-c.jpg" alt="そっと+ ビタミンC のパッケージ。クリーム色の袋に黄色の波模様" width="800" height="800">
+        </div>
+      </div>
+    </section>
+
+    <!-- 3つのこだわり -->
+    <section class="section section-white">
+      <div class="container">
+        <h2 class="section-title">そっと+ の 3つのこだわり</h2>
+        <p class="section-lead">がんばらなくても続けられることを、いちばん大切にしています。</p>
+        <ul class="feature-list">
+          <li class="feature">
+            <span class="feature-number">1</span>
+            <h3>中身はシンプルに</h3>
+            <p>着色料・香料・保存料は使いません。入れるものを絞って、わかりやすい中身にしました。</p>
+          </li>
+          <li class="feature">
+            <span class="feature-number">2</span>
+            <h3>小さくて続けやすいつぶ</h3>
+            <p>直径およそ8ミリの小さなつぶ。1日2粒が目安なので、習慣にしやすい量です。</p>
+          </li>
+          <li class="feature">
+            <span class="feature-number">3</span>
+            <h3>中身がわかる表示</h3>
+            <p>原材料と2粒あたりの成分量を、商品ページですべて公開しています。</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 商品一覧 -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">商品ラインナップ</h2>
+        <p class="section-lead">どれも60粒入り、およそ30日分です。</p>
+        <ul class="product-cards">
+          <li class="product-card accent-yellow">
+            <a href="products.html#vitamin-c">
+              <img src="images/product-vitamin-c.jpg" alt="そっと+ ビタミンC" width="800" height="800" loading="lazy">
+              <div class="product-card-body">
+                <h3>ビタミンC</h3>
+                <p>まずはここから、の定番</p>
+                <p class="price">1,280円 <small>（税込）</small></p>
+              </div>
+            </a>
+          </li>
+          <li class="product-card accent-blue">
+            <a href="products.html#mineral">
+              <img src="images/product-mineral.jpg" alt="そっと+ ミネラル" width="800" height="800" loading="lazy">
+              <div class="product-card-body">
+                <h3>ミネラル</h3>
+                <p>4種類のミネラルをひとつに</p>
+                <p class="price">1,480円 <small>（税込）</small></p>
+              </div>
+            </a>
+          </li>
+          <li class="product-card accent-orange">
+            <a href="products.html#multivitamin">
+              <img src="images/product-multivitamin.jpg" alt="そっと+ マルチビタミン" width="800" height="800" loading="lazy">
+              <div class="product-card-body">
+                <h3>マルチビタミン</h3>
+                <p>12種類のビタミンをまとめて</p>
+                <p class="price">1,680円 <small>（税込）</small></p>
+              </div>
+            </a>
+          </li>
+        </ul>
+        <p class="center"><a class="button" href="products.html">くわしい成分を見る</a></p>
+      </div>
+    </section>
+
+    <!-- よくある質問 -->
+    <section class="section section-white">
+      <div class="container">
+        <h2 class="section-title">よくある質問</h2>
+        <p class="section-lead">質問を押すと、答えが開きます。</p>
+        <div class="faq">
+          <details>
+            <summary>いつ飲めばいいですか？</summary>
+            <p>決まった時間はありません。1日2粒を目安に、水またはぬるま湯と一緒にお召し上がりください。</p>
+          </details>
+          <details>
+            <summary>複数の商品を一緒に飲んでもいいですか？</summary>
+            <p>それぞれ1日の目安量を守ってお召し上がりください。成分が重なる組み合わせもあるため、商品ページの成分表をご確認ください。</p>
+          </details>
+          <details>
+            <summary>薬を飲んでいます。利用できますか？</summary>
+            <p>お薬を服用中の方、通院中の方、妊娠・授乳中の方は、かかりつけの医師または薬剤師にご相談ください。</p>
+          </details>
+          <details>
+            <summary>どこで買えますか？</summary>
+            <p>そっと+ は架空のブランドのため、実際に購入することはできません。オンラインストアのデモは別途作成しています。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <p class="footer-brand">そっと<span>+</span></p>
+        <ul class="footer-nav">
+          <li><a href="index.html">トップ</a></li>
+          <li><a href="products.html">商品紹介</a></li>
+          <li><a href="about.html">ブランドについて</a></li>
+          <li><a href="contact.html">お問い合わせ</a></li>
+        </ul>
+      </div>
+      <p class="footer-note">このサイトは選考課題として作成したデモサイトです。「そっと+」は架空のブランドで、掲載している商品・価格・成分はすべて見本です。<br>&copy; <span id="year">2026</span> そっと+（デモ）</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
