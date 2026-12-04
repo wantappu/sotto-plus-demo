@@ -5,7 +5,9 @@ const path = require("path");
 const fs = require("fs");
 const { pathToFileURL } = require("url");
 
-const BASE = pathToFileURL(path.join(__dirname, "..", "01-website")).href + "/";
+// ふだんは手元のファイルを開く。公開したサイトを確かめるときは、SITE_URL にそのURLを入れて実行する
+// 例: SITE_URL=https://example.github.io/demo/01-website/ node check-website.js
+const BASE = process.env.SITE_URL || pathToFileURL(path.join(__dirname, "..", "01-website")).href + "/";
 const OUT = path.join(__dirname, "shots"); // 確認用のスクリーンショットの保存先
 fs.mkdirSync(OUT, { recursive: true });
 const pages = ["index.html", "products.html", "about.html", "contact.html"];

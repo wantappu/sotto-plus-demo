@@ -6,7 +6,9 @@ const fs = require("fs");
 const { pathToFileURL } = require("url");
 
 const APP = path.join(__dirname, "..", "02-inventory", "index.html");
-const APP_URL = pathToFileURL(APP).href;
+// ふだんは手元のファイルを開く。公開したサイトを確かめるときは、APP_URL にそのURLを入れて実行する
+// 例: APP_URL=https://example.github.io/demo/02-inventory/index.html node check-inventory.js
+const APP_URL = process.env.APP_URL || pathToFileURL(APP).href;
 const OUT = path.join(__dirname, "shots"); // 確認用のスクリーンショットの保存先
 fs.mkdirSync(OUT, { recursive: true });
 
