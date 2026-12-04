@@ -392,6 +392,11 @@ h3 {
   margin-inline: auto;
 }
 
+/* 見出しのすぐ下に置くとき（説明の文をはさまないとき）は、あいだを空ける */
+.section-title + .faq {
+  margin-top: 40px;
+}
+
 .faq details {
   margin-bottom: 12px;
   background: var(--cream);
