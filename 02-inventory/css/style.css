@@ -698,6 +698,13 @@ select {
   justify-content: space-between;
 }
 
+/* 注文についての補足（代金引換の案内など） */
+.order-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .order-problems {
   margin: 6px 0 0;
   padding: 6px 10px 6px 26px;

@@ -58,7 +58,7 @@ test("Shopify 注文CSVの取り込み（見本ファイル）", () => {
   assert.ok(r.excluded[1].reason.includes("出荷済み"));
   assert.deepStrictEqual(r.orders.map((o) => o.orderNo), ["#1004", "#1005"]);
   assert.deepStrictEqual(r.orders[0], {
-    orderNo: "#1004", orderedAt: "2026-12-03", orderedTime: "09:12:45", hold: "",
+    orderNo: "#1004", orderedAt: "2026-12-03", orderedTime: "09:12:45", hold: "", cod: false,
     customer: { name: "見本 さくら", zip: "420-0000", address: "静岡県静岡市葵区サンプル町4-4-4", building: "サンプルハイツ202", phone: "090-0000-0004" },
     items: [{ code: "SP-001", name: "そっと+ ビタミンC", quantity: 1 }, { code: "SP-003", name: "そっと+ マルチビタミン", quantity: 2 }],
   });
@@ -519,6 +519,30 @@ test("商品の行の出荷の状態・国際表記の電話番号・発送元�
   assert.ok(x.checkSenderForYamato(Object.assign({}, base, { name: ",,," })).name.includes("空"));
   assert.ok(x.checkSenderForYamato(Object.assign({}, base, { address: "=1+1" })).address.includes("数式"));
   assert.deepStrictEqual(Object.keys(x.checkSenderForYamato(Object.assign({}, base, { building: "①ビル" }))), ["building"]);
+});
+
+test("代金引換の注文: 未入金でも止めない。伝票用データ（発払い）には入れない", () => {
+  for (const method of ["Cash on Delivery (COD)", "cash on delivery", "代金引換", "代引き (COD)"]) assert.ok(x.isCashOnDelivery(method), method);
+  for (const method of ["", "bogus", "Bank Deposit", "shopify_payments"]) assert.ok(!x.isCashOnDelivery(method), method);
+
+  const head = "Name,Created at,Financial Status,Fulfillment Status,Payment Method,Lineitem quantity,Lineitem name,Lineitem sku,Shipping Name,Shipping Zip,Shipping Province,Shipping City,Shipping Address1,Shipping Phone\n";
+  const row = (no, pay, method) => `${no},2026-12-01 10:00:00 +0900,${pay},unfulfilled,${method},1,そっと+ ビタミンC,SP-001,見本 太郎,100-0000,JP-13,千代田区,サンプル町1-1-1,03-0000-0000\n`;
+  const r = x.parseShopifyOrders(head + row("#C1", "pending", "Cash on Delivery (COD)") + row("#C2", "pending", "Bank Deposit") + row("#C3", "paid", "bogus") + row("#C4", "refunded", "Cash on Delivery (COD)"));
+  // 代金引換の pending は止めない。銀行振込の pending は止める。返金済みは、代金引換でも取り込まない
+  assert.deepStrictEqual(r.orders.map((o) => [o.orderNo, o.cod, o.hold !== ""]), [["#C1", true, false], ["#C2", false, true], ["#C3", false, false]]);
+  assert.deepStrictEqual(r.excluded.map((e) => e.orderNo), ["#C4"]);
+
+  const st = s.createSampleState();
+  st.orders = [];
+  s.addOrders(st, r.orders, true);
+  const byNo = (no) => st.orders.find((o) => o.orderNo === no);
+  assert.deepStrictEqual(s.checkOrder(st, byNo("#C1")), []);                                   // 出荷はできる
+  assert.deepStrictEqual(s.ordersReadyForLabel(st).map((o) => o.orderNo), ["#C3"]);          // 伝票用データに入るのは、発払いで送れる注文だけ
+  assert.ok(s.shipOrder(st, byNo("#C1").id).ok);
+  // 前に「支払いの確認待ち」で止めていた注文が、代金引換と分かったら、止めるのをやめる
+  const again = x.parseShopifyOrders(head + row("#C2", "pending", "Cash on Delivery (COD)"));
+  assert.deepStrictEqual(s.addOrders(st, again.orders, true).released, ["#C2"]);
+  assert.ok(byNo("#C2").cod && byNo("#C2").hold === "");
 });
 
 test("お客様情報を消した出荷済みの注文でも、商品の変更には気づく", () => {

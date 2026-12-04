@@ -115,7 +115,7 @@ const PREFECTURES = [
 
 // 注文1件につき1つだけ必要な列（最初に値が入っていた行から取る）
 const SHOPIFY_ORDER_FIELDS = [
-  "Created at", "Cancelled at", "Fulfillment Status", "Fulfilled at", "Financial Status", "Shipping Name", "Shipping Zip", "Shipping Province",
+  "Created at", "Cancelled at", "Fulfillment Status", "Fulfilled at", "Financial Status", "Payment Method", "Shipping Name", "Shipping Zip", "Shipping Province",
   "Shipping Province Name", "Shipping City", "Shipping Address1", "Shipping Address2",
   "Shipping Phone", "Billing Name", "Phone",
 ];
@@ -211,6 +211,12 @@ function shopifyShippingProblem(status, fulfilledAt) {
   return "出荷の状態が「" + status + "」で、未出荷かどうかを判断できません。";
 }
 
+// 支払い方法（Payment Method）が代金引換かどうか。
+// 本物のCSVでは "Cash on Delivery (COD)" と入っていた。日本語で設定された場合の書き方にも対応する。
+function isCashOnDelivery(paymentMethod) {
+  return /cash on delivery|\(cod\)|代金引換|代引/i.test(String(paymentMethod));
+}
+
 // Shopify 側の支払いの状態（Financial Status）を見る。
 //   返す値 { exclude: 取り込まない理由, hold: 取り込むが出荷を止める理由 }（どちらもなければ ""）
 // 出荷の状態が「未出荷」でも、返金済みや入金待ちの注文がある。そのまま出荷すると事故になる。
@@ -224,9 +230,15 @@ function shopifyShippingProblem(status, fulfilledAt) {
 //       そのほか    … 入金待ち（pending）、一部返金、知らない値など
 // 取り込まずに捨てるのではなく「止めて取り込む」のは、代金引換のように、
 // 未入金でも出荷してよい注文があるため。人が確かめて解除すれば出荷できる。
-function shopifyPaymentProblem(status) {
+//
+// 代金引換（cod が true）だけは別。荷物を届けたときに支払ってもらう方法なので、
+// 発送する時点では「未入金（pending）」なのが正しい。支払いの確認待ちとしては止めない。
+function shopifyPaymentProblem(status, cod) {
   const value = status.toLowerCase();
   if (value === "paid") {
+    return { exclude: "", hold: "" };
+  }
+  if (cod && (value === "pending" || value === "")) {
     return { exclude: "", hold: "" };
   }
   if (value === "refunded" || value === "voided") {
@@ -366,7 +378,8 @@ function draftToOrder(draft) {
     return exclude("fulfilled", shippingProblem);
   }
 
-  const payment = shopifyPaymentProblem(fields["Financial Status"]);
+  const cod = isCashOnDelivery(fields["Payment Method"]);
+  const payment = shopifyPaymentProblem(fields["Financial Status"], cod);
   if (payment.exclude !== "") {
     return exclude("payment", payment.exclude);
   }
@@ -386,6 +399,7 @@ function draftToOrder(draft) {
       orderedAt: parseOrderDate(fields["Created at"]), // 読めなければ ""（取り込むときに、その日の日付を入れる）
       orderedTime: parseOrderTime(fields["Created at"]),
       hold: payment.hold,
+      cod: cod, // 代金引換なら true
       customer: {
         name: fields["Shipping Name"] || fields["Billing Name"] || "（名前なし）",
         zip: normalizeZip(fields["Shipping Zip"]),
@@ -645,7 +659,7 @@ function buildYamatoRows(orders, sender, shipDate) {
 // Node.js でテストするときだけ使う（ブラウザでは何もしない）
 if (typeof module !== "undefined") {
   module.exports = {
-    decodeCsvBytes, readCsv, parseCsv, PREFECTURES, prefectureFromCode, stripApostrophe, toHalfWidth, normalizeZip, normalizePhone, parseOrderDate, parseOrderTime, shopifyPaymentProblem, parseShopifyOrders,
+    decodeCsvBytes, readCsv, parseCsv, PREFECTURES, prefectureFromCode, stripApostrophe, toHalfWidth, normalizeZip, normalizePhone, parseOrderDate, parseOrderTime, isCashOnDelivery, shopifyPaymentProblem, parseShopifyOrders,
     getSjisTable, encodeShiftJis, YAMATO_COLUMNS, cleanForYamato, cleanAddressForYamato, checkSenderForYamato, buildYamatoRows,
   };
 }

@@ -445,13 +445,16 @@ function renderOrderTabCount() {
 function renderExportHint() {
   const pending = pendingOldestFirst(state);
   const problemsById = checkPendingOrders(state);
-  const shippableCount = pending.filter(function (order) { return problemsById[order.id].length === 0; }).length;
-  const readyCount = ordersReadyForLabel(state).length; // 出荷できて、まだ伝票用データを作っていない注文
+  const shippable = pending.filter(function (order) { return problemsById[order.id].length === 0; });
+  const readyCount = ordersReadyForLabel(state).length; // 出荷できて、伝票用データが未作成で、代金引換ではない注文
 
   // 対象に入らない注文があれば、理由ごとに件数を出す
+  const codCount = shippable.filter(function (order) { return order.cod; }).length;
+  const createdCount = shippable.filter(function (order) { return !order.cod && order.labelExportedAt; }).length;
   const notes = [];
-  if (shippableCount > readyCount) notes.push("作成済み " + (shippableCount - readyCount) + " 件");
-  if (pending.length > shippableCount) notes.push("在庫不足などで出荷できない " + (pending.length - shippableCount) + " 件");
+  if (createdCount > 0) notes.push("作成済み " + createdCount + " 件");
+  if (codCount > 0) notes.push("代金引換 " + codCount + " 件");
+  if (pending.length > shippable.length) notes.push("在庫不足などで出荷できない " + (pending.length - shippable.length) + " 件");
 
   document.querySelector("#export-yamato").disabled = readyCount === 0;
   document.querySelector("#export-yamato-hint").textContent =
@@ -504,7 +507,11 @@ function createOrderRow(order, problems) {
       head.append(createBadge("要確認・出荷停止中", "none"));
     } else {
       head.append(createBadge("未出荷", "low"));
-      head.append(order.labelExportedAt ? createBadge("伝票用データ作成済み", "in") : createBadge("伝票用データ未作成", "plain"));
+      if (order.cod) {
+        head.append(createBadge("代金引換", "out"));
+      } else {
+        head.append(order.labelExportedAt ? createBadge("伝票用データ作成済み", "in") : createBadge("伝票用データ未作成", "plain"));
+      }
     }
   }
 
@@ -531,6 +538,10 @@ function createOrderRow(order, problems) {
   }
 
   contents.append(items);
+  if (order.cod && order.status === "pending") {
+    // 代金引換は、伝票の種類がちがう（コレクト）。このアプリの伝票用データには入らないことを知らせる
+    contents.append(createElement("p", "代金引換の注文です。伝票は「コレクト」で発行する必要があるため、このアプリの伝票用データ（発払い）には含まれません。B2クラウドで個別に発行してください。", "order-note"));
+  }
 
   // 出荷できない理由と、操作ボタン
   const actions = createElement("div", undefined, "order-actions");

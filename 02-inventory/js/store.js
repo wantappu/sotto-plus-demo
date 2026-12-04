@@ -20,6 +20,7 @@
 //       hold … 出荷を止めている理由の文（止めていなければ ""）。画面では「要確認」と出る
 //       holdKind … 止めた理由の種類。"payment" = 支払いの確認待ち / "store" = キャンセルなど
 //       holdConfirmed … 人が確かめて解除した「支払いの確認待ち」の理由。同じ理由では、もう一度止めない
+//       cod … 代金引換（代引き）の注文なら true。伝票の種類がちがうので、伝票用データには入れない
 //       customerErased … お客様情報を消したら true }
 //
 //   sender … 発送元（伝票の「ご依頼主」） { name, zip, address, building, phone, billingCode, fareNo }
@@ -598,6 +599,7 @@ function addOrders(state, orders, updateExisting) {
         orderNo: order.orderNo,
         orderedAt: order.orderedAt || today(), // 注文日が読めなかった注文は、取り込んだ日にしておく
         orderedTime: order.orderedTime || "",
+        cod: Boolean(order.cod), // 代金引換かどうか
         customer: order.customer,
         items: order.items,
         status: "pending",     // "pending" = 未出荷 / "shipped" = 出荷済み
@@ -621,6 +623,8 @@ function addOrders(state, orders, updateExisting) {
       existing.orderedAt = order.orderedAt;
       existing.orderedTime = order.orderedTime || "";
     }
+    // 支払い方法も、未出荷のあいだは新しい内容に合わせる
+    if (existing.status === "pending") existing.cod = Boolean(order.cod);
 
     // 支払いの状態が変わっていたら、出荷を止めたり、止めるのをやめたりする
     const paymentChange = updatePaymentHold(existing, order.hold || "");
@@ -814,12 +818,16 @@ function checkPendingOrders(state) {
 }
 
 // 伝票用データを作る対象の注文を、古い順に返す。
-// 条件: 出荷できる（在庫を割り当てられた）こと、まだ伝票用データを作っていないこと。
+// 条件: 出荷できる（在庫を割り当てられた）こと、まだ伝票用データを作っていないこと、
+//       代金引換ではないこと。
+// 代金引換を外す理由: このアプリが作る伝票用データは「発払い」（送り主が運賃を払うふつうの伝票）。
+// 代金引換は「コレクト」という別の種類の伝票で、集める金額も入れる必要がある。
+// 発払いの伝票で送ってしまうと、代金を受け取れない。
 // 画面の「これから作る件数」の表示と、実際にデータを作るときの両方で、この関数を使う。
 function ordersReadyForLabel(state) {
   const problemsById = checkPendingOrders(state);
   return pendingOldestFirst(state).filter(function (order) {
-    return problemsById[order.id].length === 0 && !order.labelExportedAt;
+    return problemsById[order.id].length === 0 && !order.labelExportedAt && !order.cod;
   });
 }
 

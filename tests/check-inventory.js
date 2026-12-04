@@ -583,6 +583,18 @@ async function stockOf(page, name) {
     await row.getByRole("button", { name: "この注文を削除" }).click();
   }
 
+  // 代金引換の注文: 未入金でも出荷できる。伝票用データ（発払い）には入らない
+  const headCod = "Name,Created at,Financial Status,Fulfillment Status,Payment Method,Lineitem quantity,Lineitem name,Lineitem sku,Shipping Name,Shipping Zip,Shipping Province,Shipping City,Shipping Address1,Shipping Phone\n";
+  await upload(headCod + "#G7,2026-12-01 08:00:00 +0900,pending,unfulfilled,Cash on Delivery (COD),1,そっと+ ビタミンC,SP-001,見本 四郎,100-0007,JP-13,千代田区,サンプル町7-7-7,03-0000-0007\n");
+  await page.waitForFunction(() => document.querySelectorAll(".order").length === 7);
+  const g7 = page.locator(".order", { hasText: "注文 #G7" });
+  check("代金引換は、未入金でも止めない", (await g7.getByRole("button", { name: "出荷済みにする" }).isEnabled()) && (await g7.locator(".badge", { hasText: "代金引換" }).count()) === 1 && (await g7.locator(".badge", { hasText: "要確認" }).count()) === 0);
+  check("代金引換は伝票用データに入らないと知らせる", (await g7.locator(".order-note").textContent()).includes("コレクト") && (await page.textContent("#export-yamato-hint")).includes("代金引換 1 件"));
+  const labelTargets = await page.evaluate(() => ordersReadyForLabel(state).map((o) => o.orderNo));
+  check("伝票用データの対象に代金引換は入っていない " + JSON.stringify(labelTargets), !labelTargets.includes("#G7"));
+  await g7.locator(".order-more summary").click();
+  await g7.getByRole("button", { name: "この注文を削除" }).click();
+
   // 別のタブが保存しても、書きかけの入力は消えない（商品の編集・発送元）
   await openTab(page, "products");
   await page.locator("#product-body tr", { hasText: "マルチビタミン" }).getByRole("button", { name: "編集" }).click();
