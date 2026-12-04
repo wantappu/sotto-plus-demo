@@ -48,6 +48,15 @@ function check(label, ok) {
       // 横スクロールが出ていないか
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(`[${name}] ${file} 横はみ出しなし (${overflow}px)`, overflow <= 0);
+      if (file === "products.html") {
+        // 写真は、どの商品も同じ側にあること（パソコンでは左、スマホでは上）
+        const sides = await page.evaluate(() => [...document.querySelectorAll(".product")].map((product) => {
+          const image = product.querySelector(".product-image").getBoundingClientRect();
+          const text = product.querySelector("h2").getBoundingClientRect();
+          return image.right <= text.left ? "左" : image.bottom <= text.top ? "上" : "ほか";
+        }));
+        check(`[${name}] 商品の写真の位置が3つともそろっている ${JSON.stringify(sides)}`, sides.length === 3 && sides.every((side) => side === (name === "pc" ? "左" : "上")));
+      }
       const current = await page.locator('.site-nav a[aria-current="page"]').getAttribute("href");
       check(`[${name}] ${file} メニューの現在地 = ${current}`, current === file);
       const csp = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', "content");
