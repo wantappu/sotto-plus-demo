@@ -18,7 +18,8 @@
 //       items: [{ code, name, quantity }] … 注文された商品
 //       labelExportedAt … 伝票用データを作った日（まだなら ""）
 //       hold … 出荷を止めている理由の文（止めていなければ ""）。画面では「要確認」と出る
-//       holdKind … 止めた理由の種類。"payment" = 支払いの確認待ち / "store" = キャンセルなど
+//       holdKind … 止めた理由の種類。"payment" = 支払いの確認待ち
+//                  / "store" = オンラインストアで確かめる必要があるもの（キャンセル、出荷の取り消しなど）
 //       holdConfirmed … 人が確かめて解除した「支払いの確認待ち」の理由。同じ理由では、もう一度止めない
 //       cod … 代金引換（代引き）の注文なら true。伝票の種類がちがうので、伝票用データには入れない
 //       customerErased … お客様情報を消したら true }
@@ -588,7 +589,8 @@ function updateSender(state, input) {
 // サンプルの注文を入れるときは false。「ないものを足すだけ」で、今ある注文には触らない。
 function addOrders(state, orders, updateExisting) {
   // heldForPayment … 取り込み済みだった注文のうち、支払いの状態が変わって出荷を止めたもの
-  const result = { added: 0, skipped: 0, updated: [], changedShipped: [], released: [], heldForPayment: [] };
+  // codChanged     … 未出荷の注文のうち、支払い方法が「代金引換」に変わった・代金引換ではなくなったもの
+  const result = { added: 0, skipped: 0, updated: [], changedShipped: [], released: [], heldForPayment: [], codChanged: [] };
 
   for (const order of orders) {
     const existing = state.orders.find(function (o) { return o.orderNo === order.orderNo; });
@@ -623,8 +625,16 @@ function addOrders(state, orders, updateExisting) {
       existing.orderedAt = order.orderedAt;
       existing.orderedTime = order.orderedTime || "";
     }
-    // 支払い方法も、未出荷のあいだは新しい内容に合わせる
-    if (existing.status === "pending") existing.cod = Boolean(order.cod);
+    // 支払い方法（代金引換かどうか）も、未出荷のあいだは新しい内容に合わせる。
+    // 変わったときは、作ってあった伝票用データはもう使えない（発払いとコレクトは別の種類の伝票）。
+    // 「作成済み」の印を消して、取り込みの結果で知らせる。
+    let codChanged = false;
+    if (existing.status === "pending" && Boolean(existing.cod) !== Boolean(order.cod)) {
+      existing.cod = Boolean(order.cod);
+      existing.labelExportedAt = "";
+      codChanged = true;
+      result.codChanged.push(order.orderNo);
+    }
 
     // 支払いの状態が変わっていたら、出荷を止めたり、止めるのをやめたりする
     const paymentChange = updatePaymentHold(existing, order.hold || "");
@@ -636,7 +646,7 @@ function addOrders(state, orders, updateExisting) {
     const after = JSON.stringify(existing.customerErased ? order.items : [order.customer, order.items]);
     if (before === after) {
       // 何も変わっていないときだけ「取り込み済み」に数える
-      if (paymentChange === "") result.skipped++;
+      if (paymentChange === "" && !codChanged) result.skipped++;
     } else if (existing.status === "pending") {
       existing.customer = order.customer;
       existing.items = order.items;
@@ -877,7 +887,16 @@ function shipOrder(state, orderId) {
   return { ok: true, order: order };
 }
 
+// 出荷を取り消した注文に書く「出荷を止める理由」
+const UNSHIP_HOLD = "出荷を取り消した注文です。オンラインストアで、キャンセル・返金・支払いの状態を確認してから出荷してください。";
+
 // 出荷を取り消す。自動で記録した出庫を消して、未出荷に戻す。
+//
+// 戻した注文は、必ず「出荷を止めた状態」（画面では「要確認」）にする。
+// 出荷済みのあいだは、オンラインストア側の変化（返金、支払いの状態など）を全部は追いかけていない。
+// 「どの組み合わせなら止めるか」を1つずつ決める代わりに、
+// 「出荷を取り消したら、人がオンラインストアを見て確かめるまで出荷し直せない」という決まり1つにしている。
+// 出荷の取り消しは、めったにしない操作なので、ふだんの作業は増えない。
 function unshipOrder(state, orderId) {
   const order = findOrder(state, orderId);
   if (!order || order.status !== "shipped") {
@@ -889,6 +908,9 @@ function unshipOrder(state, orderId) {
   state.movements = state.movements.filter(function (m) { return m.orderId !== orderId; });
   order.status = "pending";
   order.shippedAt = "";
+  // 出荷済みのあいだにキャンセルなどが分かっていた注文は、その理由をそのまま残す（より具体的なので）
+  if (!order.hold) order.hold = UNSHIP_HOLD;
+  order.holdKind = "store"; // 人が確かめて解除するまで、止めたままにする
   return { ok: true, order: order };
 }
 

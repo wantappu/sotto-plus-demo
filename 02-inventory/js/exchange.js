@@ -521,9 +521,13 @@ function cleanForYamato(text) {
   return String(text).replace(/[,"\r\n]/g, " ").trim();
 }
 
-// 住所は、途中の空白も取る（空白があると項目がずれる原因になる、と公式FAQにあるため）
+// 住所は、途中の空白も取る（空白があると項目がずれる原因になる、と公式FAQにあるため）。
+// ただし、数字と数字のあいだの空白だけは、ハイフンに置きかえる。
+// そのまま取ると「1-2-3 101」（番地と部屋番号）が「1-2-3101」につながって、別の住所になってしまうため。
 function cleanAddressForYamato(text) {
-  return cleanForYamato(text).replace(/[\s　]+/g, "");
+  return cleanForYamato(text)
+    .replace(/([0-9０-９])[\s　]+(?=[0-9０-９])/g, "$1-")
+    .replace(/[\s　]+/g, "");
 }
 
 // 1つの項目をチェックして、問題があれば errors に足す

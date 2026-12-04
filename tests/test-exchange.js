@@ -102,8 +102,8 @@ test("注文の追加・重複・出荷・取消", () => {
   const st = s.createSampleState();
   assert.strictEqual(st.orders.length, 3);
   const parsed = x.parseShopifyOrders(sample).orders;
-  assert.deepStrictEqual(s.addOrders(st, parsed), { added: 2, skipped: 0, updated: [], changedShipped: [], released: [], heldForPayment: [] });
-  assert.deepStrictEqual(s.addOrders(st, parsed), { added: 0, skipped: 2, updated: [], changedShipped: [], released: [], heldForPayment: [] }); // 二重取り込みしない
+  assert.deepStrictEqual(s.addOrders(st, parsed), { added: 2, skipped: 0, updated: [], changedShipped: [], released: [], heldForPayment: [], codChanged: [] });
+  assert.deepStrictEqual(s.addOrders(st, parsed), { added: 0, skipped: 2, updated: [], changedShipped: [], released: [], heldForPayment: [], codChanged: [] }); // 二重取り込みしない
   const [p1, p2, p3] = st.products;
   assert.deepStrictEqual([p1, p2, p3].map((p) => s.getReserved(st, p.id)), [4, 4, 3]);
 
@@ -176,18 +176,18 @@ test("取り込み済みの注文の内容が変わっていたとき", () => {
   st.orders[0].labelExportedAt = "2026-12-02";
   // 未出荷 → 新しい内容に直し、伝票用データ作成済みの印を消す
   // サンプルの注文を入れるとき（上書きなし）は、中身がちがっていても触らない
-  assert.deepStrictEqual(s.addOrders(st, [order(3, "200-0000")], false), { added: 0, skipped: 1, updated: [], changedShipped: [], released: [], heldForPayment: [] });
-  assert.deepStrictEqual(s.addOrders(st, [order(3, "200-0000")]), { added: 0, skipped: 1, updated: [], changedShipped: [], released: [], heldForPayment: [] });
+  assert.deepStrictEqual(s.addOrders(st, [order(3, "200-0000")], false), { added: 0, skipped: 1, updated: [], changedShipped: [], released: [], heldForPayment: [], codChanged: [] });
+  assert.deepStrictEqual(s.addOrders(st, [order(3, "200-0000")]), { added: 0, skipped: 1, updated: [], changedShipped: [], released: [], heldForPayment: [], codChanged: [] });
   assert.ok(st.orders[0].items[0].quantity === 1 && st.orders[0].labelExportedAt === "2026-12-02");
   // CSVの取り込み（上書きあり）
-  assert.deepStrictEqual(s.addOrders(st, [order(3, "200-0000")], true), { added: 0, skipped: 0, updated: ["#1"], changedShipped: [], released: [], heldForPayment: [] });
+  assert.deepStrictEqual(s.addOrders(st, [order(3, "200-0000")], true), { added: 0, skipped: 0, updated: ["#1"], changedShipped: [], released: [], heldForPayment: [], codChanged: [] });
   assert.strictEqual(st.orders.length, 1);
   assert.strictEqual(st.orders[0].items[0].quantity, 3);
   assert.strictEqual(st.orders[0].customer.zip, "200-0000");
   assert.strictEqual(st.orders[0].labelExportedAt, "");
   // 出荷済み → 直さずに知らせる
   assert.ok(s.shipOrder(st, st.orders[0].id).ok);
-  assert.deepStrictEqual(s.addOrders(st, [order(5, "200-0000")], true), { added: 0, skipped: 0, updated: [], changedShipped: ["#1"], released: [], heldForPayment: [] });
+  assert.deepStrictEqual(s.addOrders(st, [order(5, "200-0000")], true), { added: 0, skipped: 0, updated: [], changedShipped: ["#1"], released: [], heldForPayment: [], codChanged: [] });
   assert.strictEqual(st.orders[0].items[0].quantity, 3);
   assert.strictEqual(s.getTotals(st, st.products[0].id).stock, 7);
 });
@@ -207,7 +207,7 @@ test("出荷済みの注文のお客様情報を消す", () => {
   assert.ok(s.unshipOrder(st, o.id).error.includes("出荷を取り消せません"));
   assert.strictEqual(o.status, "shipped");
   // 同じ注文をもう一度取り込んでも、「内容が変わった」とは言わない
-  assert.deepStrictEqual(s.addOrders(st, [s.createSampleOrders()[0]], true), { added: 0, skipped: 1, updated: [], changedShipped: [], released: [], heldForPayment: [] });
+  assert.deepStrictEqual(s.addOrders(st, [s.createSampleOrders()[0]], true), { added: 0, skipped: 1, updated: [], changedShipped: [], released: [], heldForPayment: [], codChanged: [] });
 });
 
 test("取り込んだあとでキャンセル・出荷済みと分かった注文は、出荷を止める", () => {
@@ -339,6 +339,9 @@ test("ヤマト用データのエラー", () => {
   }
   assert.strictEqual(x.cleanForYamato('a,b"c\nd'), "a b c d");
   assert.strictEqual(x.cleanAddressForYamato("東京都 千代田区　1-1"), "東京都千代田区1-1");
+  // 数字と数字のあいだの空白は、取るとちがう住所になるので、ハイフンにする（番地と部屋番号をつなげない）
+  assert.strictEqual(x.cleanAddressForYamato("サンプル町1-2-3 101"), "サンプル町1-2-3-101");
+  assert.strictEqual(x.cleanAddressForYamato("サンプル町１丁目２　３ サンプルビル 5階"), "サンプル町１丁目２-３サンプルビル5階");
 
   // 注文番号から作る項目（お客様管理番号・記事）も、ほかの項目と同じようにチェックする
   const odd = (orderNo) => x.buildYamatoRows([Object.assign({}, good, { orderNo })], s.defaultSender(), "2026-12-03");
@@ -566,6 +569,59 @@ test("伝票用データ作成済みの印を消す", () => {
   assert.ok(!s.resetLabel(st, o.id).ok);          // 印がないときは何もしない
   o.labelExportedAt = "2026-12-03";
   assert.ok(s.resetLabel(st, o.id).ok && o.labelExportedAt === "");
+});
+
+test("出荷を取り消した注文は、必ず「要確認」になる", () => {
+  const head = "Name,Created at,Financial Status,Fulfillment Status,Fulfilled at,Payment Method,Lineitem quantity,Lineitem name,Lineitem sku,Lineitem fulfillment status,Shipping Name,Shipping Zip,Shipping Province,Shipping City,Shipping Address1,Shipping Phone\n";
+  const row = (pay, ship, shippedAt, line) => `#U1,2026-12-01 09:00:00 +0900,${pay},${ship},${shippedAt},Credit Card,1,そっと+ ビタミンC,SP-001,${line},見本 太郎,100-0000,JP-13,千代田区,サンプル町1-1-1,03-0000-0000\n`;
+  const take = (st, text) => {
+    const parsed = x.parseShopifyOrders(head + text);
+    s.addOrders(st, parsed.orders, true);
+    s.holdExcludedOrders(st, parsed.excluded);
+  };
+  // 出荷済みのあいだに、オンラインストア側で起きたこと。3通りとも、同じ結果になること
+  const changes = [
+    null,                                                                 // 何も変わっていない
+    row("refunded", "fulfilled", "2026-12-02 10:00:00 +0900", "fulfilled"), // 出荷済み・返金済みになった
+    row("pending", "unfulfilled", "", "pending"),                         // 支払いが未入金に変わった
+  ];
+  for (const change of changes) {
+    const st = s.createSampleState();
+    take(st, row("paid", "unfulfilled", "", "pending"));
+    const o = st.orders.find((v) => v.orderNo === "#U1");
+    assert.ok(s.shipOrder(st, o.id).ok);
+    if (change) take(st, change);
+    assert.ok(s.unshipOrder(st, o.id).ok);
+    assert.ok(o.status === "pending" && o.holdKind === "store" && o.hold.includes("出荷を取り消した注文です"));
+    assert.ok(!s.shipOrder(st, o.id).ok);                               // そのままでは出荷し直せない
+    assert.ok(s.checkOrder(st, o)[0].includes("出荷を停止しています"));
+    assert.ok(s.releaseHold(st, o.id).ok && s.shipOrder(st, o.id).ok);  // 人が確かめて解除すれば、出荷できる
+  }
+});
+
+test("未出荷の注文の支払い方法が、あとから代金引換に変わったとき", () => {
+  const head = "Name,Created at,Financial Status,Fulfillment Status,Payment Method,Lineitem quantity,Lineitem name,Lineitem sku,Shipping Name,Shipping Zip,Shipping Province,Shipping City,Shipping Address1,Shipping Phone\n";
+  const read = (pay, method) => x.parseShopifyOrders(head + `#K1,2026-12-01 10:00:00 +0900,${pay},unfulfilled,${method},1,そっと+ ビタミンC,SP-001,見本 太郎,100-0000,JP-13,千代田区,サンプル町1-1-1,03-0000-0000\n`).orders;
+  const st = s.createSampleState();
+  st.orders = [];
+  s.addOrders(st, read("paid", "Credit Card"), true);
+  const o = st.orders[0];
+  o.labelExportedAt = "2026-12-03"; // 発払いの伝票用データを作成済み
+
+  const changed = s.addOrders(st, read("pending", "Cash on Delivery (COD)"), true);
+  assert.deepStrictEqual([changed.codChanged, changed.skipped], [["#K1"], 0]); // 「取り込み済み」とは数えない
+  assert.ok(o.cod && o.labelExportedAt === "");                                // 作成済みの印は消す（前の伝票は使えない）
+  assert.deepStrictEqual(s.ordersReadyForLabel(st), []);                       // 代金引換は、伝票用データ（発払い）に入らない
+  // 同じ内容をもう一度取り込んだら、今度は「取り込み済み」
+  const again = s.addOrders(st, read("pending", "Cash on Delivery (COD)"), true);
+  assert.deepStrictEqual([again.codChanged, again.skipped], [[], 1]);
+  // 代金引換ではなくなったら、伝票用データの対象に戻る
+  assert.deepStrictEqual(s.addOrders(st, read("paid", "Credit Card"), true).codChanged, ["#K1"]);
+  assert.deepStrictEqual(s.ordersReadyForLabel(st).map((v) => v.orderNo), ["#K1"]);
+  // 出荷済みの注文は変えない
+  s.shipOrder(st, o.id);
+  assert.deepStrictEqual(s.addOrders(st, read("pending", "Cash on Delivery (COD)"), true).codChanged, []);
+  assert.strictEqual(o.cod, false);
 });
 
 test("発送元の設定・文字幅", () => {

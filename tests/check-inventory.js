@@ -148,6 +148,13 @@ async function stockOf(page, name) {
   await page.locator(".order", { hasText: "#1001" }).getByRole("button", { name: "出荷を取り消す" }).click();
   await page.selectOption("#order-filter", "pending");
   check("出荷取消 → 未出荷 3件", (await page.locator(".order").count()) === 3);
+  // 出荷を取り消した注文は、必ず「要確認」になる（オンラインストアで確かめるまで、出荷し直せない）
+  const unshipped = page.locator(".order", { hasText: "#1001" });
+  check("取り消す前に、要確認になることを知らせる", dialogs[dialogs.length - 1].includes("要確認・出荷停止中"));
+  check("出荷を取り消した注文は「要確認」になる", (await unshipped.locator(".badge", { hasText: "要確認・出荷停止中" }).count()) === 1 && (await unshipped.getByRole("button", { name: "出荷済みにする" }).isDisabled()) && (await unshipped.locator(".order-problems").textContent()).includes("出荷を取り消した注文です"));
+  await unshipped.locator(".order-more summary").click();
+  await unshipped.getByRole("button", { name: "確認済みにして出荷可能に戻す" }).click();
+  check("確かめて解除すれば、出荷できる状態に戻る", await unshipped.getByRole("button", { name: "出荷済みにする" }).isEnabled());
   await openTab(page, "stock");
   check("在庫が 55 に戻る", (await stockOf(page, "ビタミンC")) === "55");
 
@@ -525,7 +532,7 @@ async function stockOf(page, name) {
   // 支払い済みになったCSVを取り込むと、出荷できるようになる
   await upload(head3 + row3("#G3", "paid", "100-0003", "サンプル町3-3-3", "03-0000-0003"));
   await page.waitForFunction(() => !document.querySelector("#order-notice").hidden);
-  check("支払い済みになったら、止めるのをやめる", (await page.textContent("#order-notice")).includes("注文 #G3: 支払い済みになったため、出荷できる状態に戻しました") && (await g3.getByRole("button", { name: "出荷済みにする" }).isEnabled()));
+  check("支払い済みになったら、止めるのをやめる", (await page.textContent("#order-notice")).includes("注文 #G3: 支払いの状態を確認できたため、出荷できる状態に戻しました") && (await g3.getByRole("button", { name: "出荷済みにする" }).isEnabled()));
   await page.click("#order-notice-close");
 
   // 取り込み済みの注文の支払いの状態が、あとから「入金待ち」などに変わったら、出荷を止める
@@ -654,6 +661,57 @@ async function stockOf(page, name) {
   const todayText = await page.evaluate(() => today());
   check("画面を切り替えると、日付の上限が今日になる", (await page.getAttribute("#in-date", "max")) === todayText && (await page.inputValue("#in-date")) === todayText && (await page.getAttribute("#out-date", "max")) === todayText);
 
+  await openTab(page, "products");
+  await page.click("#reset-sample");
+
+  // --- 提出前の最後の見直し（12/4）で見つかった点 ---
+  await openTab(page, "orders");
+  const headF = "Name,Created at,Financial Status,Fulfillment Status,Payment Method,Cancelled at,Lineitem quantity,Lineitem name,Lineitem sku,Shipping Name,Shipping Zip,Shipping Province,Shipping City,Shipping Address1,Shipping Phone\n";
+  const rowF = (pay, method, cancelled) => `#F1,2026-12-02 09:00:00 +0900,${pay},unfulfilled,${method},${cancelled},1,そっと+ ミネラル,SP-002,見本 六郎,100-0009,JP-13,千代田区,サンプル町9-9-9 901,03-0000-0009\n`;
+  const f1 = page.locator(".order", { hasText: "注文 #F1" });
+  const f1Data = () => page.evaluate(() => state.orders.find((o) => o.orderNo === "#F1"));
+  const waitNotice = () => page.waitForFunction(() => !document.querySelector("#order-notice").hidden);
+
+  // 住所の番地と部屋番号のあいだの空白を取って、つなげてしまわない
+  await upload(headF + rowF("paid", "Credit Card", ""));
+  await page.waitForFunction(() => document.querySelectorAll(".order").length === 4);
+  const labelAddress = await page.evaluate(() => buildYamatoRows(state.orders.filter((o) => o.orderNo === "#F1"), state.sender, today()).rows[1][11]);
+  check("伝票用データで、番地と部屋番号をつなげない (" + labelAddress + ")", labelAddress === "東京都千代田区サンプル町9-9-9-901");
+
+  // 伝票用データを作ったあとで、支払い方法が代金引換に変わった注文
+  page.once("download", () => {});
+  await page.click("#export-yamato");
+  await page.waitForFunction(() => state.orders.find((o) => o.orderNo === "#F1").labelExportedAt !== "");
+  await page.click("#order-notice-close").catch(() => {});
+  await upload(headF + rowF("pending", "Cash on Delivery (COD)", ""));
+  await waitNotice();
+  const noticeCod = await page.textContent("#order-notice");
+  check("代金引換に変わったら、前の伝票用データを使わないよう知らせる", noticeCod.includes("注文 #F1: 支払い方法が代金引換に変わりました") && noticeCod.includes("使用しないでください") && !(await page.textContent("#toast")).includes("スキップしました"));
+  check("代金引換に変わったら、作成済みの印を消す", (await f1Data()).labelExportedAt === "" && (await f1.locator(".badge", { hasText: "代金引換" }).count()) === 1);
+  await page.click("#order-notice-close");
+
+  // 代金引換で「支払い済み」になっていて止まった注文が、未入金に直ったとき
+  await upload(headF + rowF("paid", "Cash on Delivery (COD)", ""));
+  await page.waitForFunction(() => state.orders.find((o) => o.orderNo === "#F1").hold !== "");
+  await page.click("#order-notice-close");
+  await upload(headF + rowF("pending", "Cash on Delivery (COD)", ""));
+  await page.waitForFunction(() => state.orders.find((o) => o.orderNo === "#F1").hold === "");
+  const noticeBack = await page.textContent("#order-notice");
+  check("止めるのをやめたときに「支払い済みになった」とは書かない", noticeBack.includes("注文 #F1: 支払いの状態を確認できたため、出荷できる状態に戻しました") && !noticeBack.includes("支払い済みになったため"));
+  await page.click("#order-notice-close");
+
+  // 顧客情報を削除した出荷済みの注文が、あとでキャンセルと分かったとき
+  await f1.getByRole("button", { name: "出荷済みにする" }).click();
+  await page.selectOption("#order-filter", "shipped");
+  await f1.locator(".order-more summary").click();
+  await f1.getByRole("button", { name: "顧客情報を削除" }).click();
+  await upload(headF + rowF("pending", "Cash on Delivery (COD)", "2026-12-03 10:00:00 +0900"));
+  await waitNotice();
+  await page.click("#order-notice-close");
+  await page.selectOption("#order-filter", "shipped");
+  check("顧客情報を削除した注文にも「出荷後に判明」を出す", (await f1.locator(".order-problems").textContent()).includes("出荷後に判明: オンラインストアでキャンセルされています") && (await f1.getByRole("button", { name: "出荷を取り消す" }).count()) === 0);
+
+  await page.selectOption("#order-filter", "pending");
   await openTab(page, "products");
   await page.click("#reset-sample");
 

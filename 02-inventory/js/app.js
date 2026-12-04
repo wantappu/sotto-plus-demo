@@ -361,7 +361,7 @@ function renderStockHints() {
   }
 }
 
-// 入庫登録の画面の「さっき登録した入庫」
+// 入庫登録の画面の「入庫履歴（最新5件）」
 function renderRecentIn() {
   const recent = sortNewestFirst(state.movements)
     .filter(function (movement) { return movement.type === "in"; })
@@ -370,7 +370,7 @@ function renderRecentIn() {
   document.querySelector("#recent-empty").hidden = recent.length > 0;
 }
 
-// ---------- 描画：入庫・出庫の記録の行（「さっき登録した入庫」と「入出庫履歴」で共通） ----------
+// ---------- 描画：入庫・出庫の記録の行（「入庫履歴（最新5件）」と「入出庫履歴」で共通） ----------
 
 function renderMovementRows(body, movements) {
   body.replaceChildren();
@@ -563,17 +563,22 @@ function createOrderRow(order, problems) {
       more.push(createButton("確認済みにして出荷可能に戻す", "release-hold", order.id));
     }
     actions.append(shipButton, createMoreActions(more));
-  } else if (!order.customerErased) {
+  } else {
     if (order.hold) {
-      // 出荷したあとで、オンラインストア側のキャンセル・返金が分かった注文
+      // 出荷したあとで、オンラインストア側のキャンセル・返金が分かった注文。
+      // 顧客情報を削除した注文にも出す（削除したあとで分かることもあるため）。
       const box = createElement("ul", undefined, "order-problems");
-      box.append(createElement("li", "出荷後に判明: " + order.hold + " 確認してください。出荷を取り消すと、出荷停止中の未出荷に戻ります。"));
+      box.append(createElement("li", "出荷後に判明: " + order.hold + " 確認してください。" +
+        (order.customerErased ? "" : "出荷を取り消すと、出荷停止中の未出荷に戻ります。")));
       contents.append(box);
     }
-    actions.append(createMoreActions([
-      createButton("出荷を取り消す", "unship-order", order.id, "small-button is-danger"),
-      createButton("顧客情報を削除", "erase-customer", order.id, "small-button is-danger"),
-    ]));
+    // 顧客情報を削除した注文は、お届け先が残っていないので、出荷の取り消しはできない
+    if (!order.customerErased) {
+      actions.append(createMoreActions([
+        createButton("出荷を取り消す", "unship-order", order.id, "small-button is-danger"),
+        createButton("顧客情報を削除", "erase-customer", order.id, "small-button is-danger"),
+      ]));
+    }
   }
   row.append(head, address, contents, actions);
   return row;
@@ -672,7 +677,7 @@ document.querySelector("#stock-body").addEventListener("click", function (event)
   inForm.elements.quantity.focus();
 });
 
-// 記録の取消（「さっき登録した入庫」と「入出庫履歴」の両方の表で使う）
+// 記録の取消（「入庫履歴（最新5件）」と「入出庫履歴」の両方の表で使う）
 // 行ごとにイベントを付けず、表全体でクリックを受けて、押されたボタンを調べる（イベントの委任）。
 document.querySelectorAll(".movement-rows").forEach(function (body) {
   body.addEventListener("click", function (event) {
@@ -717,7 +722,16 @@ function buildImportNotes(parsed, result, held) {
     notes.push("注文 " + orderNo + ": 取り込み済みの内容と異なっていたため、新しい内容に更新しました。伝票用データを作成済みの場合は、作り直してください。");
   }
   for (const orderNo of result.released) {
-    notes.push("注文 " + orderNo + ": 支払い済みになったため、出荷できる状態に戻しました。");
+    // 「支払い済みになった」とは書かない。代金引換の注文は、未入金に直ったときに止めるのをやめるため
+    notes.push("注文 " + orderNo + ": 支払いの状態を確認できたため、出荷できる状態に戻しました。");
+  }
+  for (const orderNo of result.codChanged) {
+    const changed = state.orders.find(function (o) { return o.orderNo === orderNo; });
+    if (changed.cod) {
+      notes.push("注文 " + orderNo + ": 支払い方法が代金引換に変わりました。伝票は「コレクト」で発行してください。作成済みの伝票用データ（発払い）がある場合は、使用しないでください。");
+    } else {
+      notes.push("注文 " + orderNo + ": 支払い方法が代金引換ではなくなりました。伝票用データ（発払い）の作成対象になります。");
+    }
   }
   for (const order of parsed.orders) {
     const imported = state.orders.find(function (o) { return o.orderNo === order.orderNo; });
@@ -880,13 +894,13 @@ document.querySelector("#order-list").addEventListener("click", function (event)
   }
 
   if (action === "unship-order") {
-    if (!confirm("注文 " + order.orderNo + " の出荷を取り消して、在庫を元に戻します。よろしいですか？")) return;
+    if (!confirm("注文 " + order.orderNo + " の出荷を取り消して、在庫を元に戻します。\n取り消した注文は「要確認・出荷停止中」になります。オンラインストアで注文の状態を確認してから、出荷できる状態に戻してください。\n\nよろしいですか？")) return;
     const result = unshipOrder(state, orderId);
     if (!result.ok) {
       alert(result.error);
       return;
     }
-    commit("注文 " + order.orderNo + " を未出荷に戻しました。");
+    commit("注文 " + order.orderNo + " を未出荷（要確認）に戻しました。");
     return;
   }
 
