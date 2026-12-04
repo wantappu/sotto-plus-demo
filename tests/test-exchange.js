@@ -624,6 +624,34 @@ test("未出荷の注文の支払い方法が、あとから代金引換に変�
   assert.strictEqual(o.cod, false);
 });
 
+test("伝票用データ: 制御文字と、欠けた項目", () => {
+  // タブなどの制御文字は、空白に置きかえる（伝票用データにそのまま出さない）
+  assert.strictEqual(x.cleanForYamato("山田\u0000\u0001\t太郎"), "山田   太郎");
+  assert.strictEqual(x.cleanForYamato(undefined), "");
+  assert.strictEqual(x.cleanAddressForYamato("サンプル町1-2-3\t101"), "サンプル町1-2-3-101");
+
+  // 保存データを書きかえられて、お届け先の項目が欠けている注文。止まらずに、理由を付けてその注文だけ外す
+  const st = s.createSampleState();
+  const broken = st.orders.find((o) => o.orderNo === "#1001");
+  delete broken.customer.phone;
+  delete broken.customer.name;
+  const ok = st.orders.find((o) => o.orderNo === "#1002");
+  const built = x.buildYamatoRows([broken, ok], st.sender, "2026-12-05");
+  assert.ok(built.ok);
+  assert.deepStrictEqual(built.exported.map((o) => o.orderNo), ["#1002"]);
+  assert.ok(built.skipped[0].errors.join("").includes("お届け先の電話番号が空です") && built.skipped[0].errors.join("").includes("お届け先の名前が空です"));
+  assert.ok(!JSON.stringify(built.rows).includes("undefined"));
+  // お届け先が配列になっていても同じ
+  broken.customer = [];
+  assert.strictEqual(x.buildYamatoRows([broken], st.sender, "2026-12-05").exported.length, 0);
+
+  // 商品が1つも入っていない注文は、出荷済みにできない（出庫の記録がない「出荷済み」を作らない）
+  const st2 = s.createSampleState();
+  const empty = st2.orders.find((o) => o.orderNo === "#1001");
+  empty.items = [];
+  assert.ok(!s.shipOrder(st2, empty.id).ok && s.checkOrder(st2, empty)[0].includes("商品が入っていません"));
+});
+
 test("発送元の設定・文字幅", () => {
   assert.strictEqual(s.textWidth("abcｱｲｳ"), 6);
   assert.strictEqual(s.textWidth("あい+1"), 6);

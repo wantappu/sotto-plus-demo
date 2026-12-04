@@ -14,10 +14,14 @@ Webサイト（`01-website`）と在庫管理アプリ（`02-inventory`）が正
 
 ```
 cd tests
-npm install        （最初の1回だけ。画面を操作するための playwright-core が入ります）
-npm test           （計算のテスト。数秒）
-npm run check      （画面のチェック。1〜2分。Chrome が自動で動きます）
+npm install
+npm test
+npm run check
 ```
+
+- `npm install` … 最初の1回だけ。画面を操作するための playwright-core が入ります
+- `npm test` … 計算のテスト。数秒
+- `npm run check` … 画面のチェック。1〜2分。Chrome が自動で動きます
 
 1行ずつ `OK` か `NG` が出て、最後に「すべて成功」と出れば合格です。
 画面のチェックで撮ったスクリーンショットは `tests/shots/` に保存されます。

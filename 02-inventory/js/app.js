@@ -153,7 +153,7 @@ document.addEventListener("visibilitychange", refreshDateLimits);
 // ---------- 保存して描き直す ----------
 
 // 保存して、画面を描き直す。保存できたら true を返す。
-// message（「〜を記録しました」などのお知らせ）は、保存できたときだけ出す。
+// message（「〜を登録しました」などのお知らせ）は、保存できたときだけ出す。
 //
 // 保存できなかったときは、state を保存済みの内容に戻して、画面の上に理由を出す。
 // 「画面には記録されたように見えるのに、保存はされていない」という状態を作らないため。
@@ -333,7 +333,7 @@ function renderStockTable() {
   document.querySelector("#stock-empty").hidden = state.products.length > 0;
 }
 
-// ---------- 描画：商品の選択肢（記録フォームと履歴のしぼり込み） ----------
+// ---------- 描画：商品の選択肢（入庫・出庫のフォームと、履歴の絞り込み） ----------
 
 function fillProductSelect(select, firstLabel) {
   const selected = select.value; // 描き直しても、選んでいた商品はそのままにする
@@ -521,11 +521,14 @@ function createOrderRow(order, problems) {
   if (order.customerErased) {
     address.append(createElement("span", "（顧客情報は削除済み）", "code"));
   } else {
+    // 保存データを書きかえられて項目が欠けていても、「undefined」とは出さない
     address.append(
-      createElement("strong", customer.name + " 様"),
-      createElement("span", "〒" + customer.zip + "　" + customer.address + (customer.building ? "　" + customer.building : "")),
-      createElement("span", "電話 " + (customer.phone || "（なし）"))
+      createElement("strong", (customer.name || "（名前なし）") + " 様"),
+      createElement("span", "〒" + (customer.zip || "") + "　" + (customer.address || ""))
     );
+    // 建物名は行を分ける（住所と同じ行に入れると、名前の途中で折り返されて読みにくいため）
+    if (customer.building) address.append(createElement("span", customer.building));
+    address.append(createElement("span", "電話 " + (customer.phone || "（なし）")));
   }
 
   // 商品（出荷できない理由があれば、この下に出す）
@@ -549,6 +552,10 @@ function createOrderRow(order, problems) {
     if (problems.length > 0) {
       const box = createElement("ul", undefined, "order-problems");
       for (const problem of problems) box.append(createElement("li", problem));
+      // 止めている注文は、どこで解除できるかも書く（解除のボタンは「その他の操作」の中にあって、見つけにくいため）
+      if (order.hold) {
+        box.append(createElement("li", "確認して問題がなければ、「その他の操作」の「確認済みにして出荷可能に戻す」で解除できます。"));
+      }
       contents.append(box);
     }
     const shipButton = createButton("出荷済みにする", "ship-order", order.id, "button");
@@ -669,6 +676,7 @@ document.querySelector("#stock-body").addEventListener("click", function (event)
   if (!button) return;
 
   inForm.elements.productId.value = button.dataset.id;
+  showErrors(inForm, "in", {}); // 前に出したエラーの表示が残っていたら消す（別の商品を登録し直す場面なので）
   renderStockHints();
   location.hash = "in";
   // hashchange は少し遅れて起きる。隠れている入力欄にはカーソルを置けないので、
@@ -704,6 +712,9 @@ document.querySelector("#import-button").addEventListener("click", function () {
   importFile.click();
 });
 
+// 取り込めるファイルの大きさの上限（10MB。注文のCSVは、数千件でも数MBにおさまる）
+const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+
 // 選ばれたファイルの中身を文字にして返す。読めなければ null。
 // （アップロードはしない。このブラウザの中だけで処理する）
 async function readFileAsText(file) {
@@ -730,7 +741,8 @@ function buildImportNotes(parsed, result, held) {
     if (changed.cod) {
       notes.push("注文 " + orderNo + ": 支払い方法が代金引換に変わりました。伝票は「コレクト」で発行してください。作成済みの伝票用データ（発払い）がある場合は、使用しないでください。");
     } else {
-      notes.push("注文 " + orderNo + ": 支払い方法が代金引換ではなくなりました。伝票用データ（発払い）の作成対象になります。");
+      notes.push("注文 " + orderNo + ": 支払い方法が代金引換ではなくなりました。" +
+        (changed.hold ? "出荷を停止しているため、解除したあとで、伝票用データ（発払い）の作成対象になります。" : "伝票用データ（発払い）の作成対象になります。"));
     }
   }
   for (const order of parsed.orders) {
@@ -743,11 +755,15 @@ function buildImportNotes(parsed, result, held) {
     notes.push("注文 " + orderNo + ": 出荷済みですが、オンラインストア側の内容（お届け先・商品）が変更されています。このアプリの内容は更新していません。");
   }
   for (const item of parsed.excluded) {
+    const existing = state.orders.find(function (order) { return order.orderNo === item.orderNo; });
+    // このアプリでも出荷済み、オンラインストアでも出荷済みなら、食い違いはない。
+    // 出荷を重ねるほど、取り込むたびに同じお知らせが増えていくので、出さない。
+    if (existing && existing.status === "shipped" && item.kind === "fulfilled") continue;
+
     let note = "注文 " + item.orderNo + ": 取り込みませんでした。" + item.reason;
     if (held.includes(item.orderNo)) {
       note += " このアプリでは未出荷のままだったため、出荷を停止しました。一覧で確認してください。";
     }
-    const existing = state.orders.find(function (order) { return order.orderNo === item.orderNo; });
     if (existing && existing.status === "shipped" && (item.kind === "cancelled" || item.kind === "payment")) {
       note += " このアプリでは出荷済みになっています。確認してください。";
     }
@@ -760,6 +776,12 @@ function buildImportNotes(parsed, result, held) {
 importFile.addEventListener("change", async function () {
   const file = importFile.files[0];
   if (!file) return;
+  // まちがえて大きなファイル（動画など）を選んだときに、全部を読みこんで画面が固まるのを防ぐ
+  if (file.size > MAX_IMPORT_BYTES) {
+    importFile.value = "";
+    alert("注文を取り込めませんでした。\n\nファイルが大きすぎます。（10MB まで）Shopify から書き出したCSVファイルを指定してください。");
+    return;
+  }
 
   const text = await readFileAsText(file);
   importFile.value = ""; // 同じファイルをもう一度選べるようにする
@@ -784,11 +806,17 @@ importFile.addEventListener("change", async function () {
   const saved = commit(
     result.added + " 件の注文を取り込みました。" +
     (result.skipped > 0 ? "（取り込み済みの " + result.skipped + " 件はスキップしました）" : "") +
-    (notes.length > 0 ? "（確認が必要な注文が " + notes.length + " 件あります）" : "")
+    (notes.length > 0 ? "（お知らせが " + notes.length + " 件あります。注文一覧の上に表示しています）" : "")
   );
   if (!saved) return; // 保存できなかったときは、取り込み自体をなかったことにしている
+  // お届け先と商品は同じで、支払いの状態・支払い方法だけが変わった注文。
+  // 「追加」「内容を更新」「取り込み済み」のどれにも入らないので、あるときだけ別に数えて出す。
+  const paymentOnly = new Set(result.released.concat(result.heldForPayment, result.codChanged).filter(function (orderNo) {
+    return !result.updated.includes(orderNo);
+  })).size;
   showOrderNotice(
-    "取り込みの結果: 追加 " + result.added + " 件 / 内容を更新 " + result.updated.length + " 件 / 取り込み済み " + result.skipped + " 件 / 対象外 " + parsed.excluded.length + " 件",
+    "取り込みの結果: 追加 " + result.added + " 件 / 内容を更新 " + result.updated.length + " 件 / 取り込み済み " + result.skipped + " 件 / 対象外 " + parsed.excluded.length + " 件" +
+      (paymentOnly > 0 ? " / 支払いのみ変更 " + paymentOnly + " 件" : ""),
     notes
   );
 });
@@ -876,7 +904,9 @@ document.querySelector("#order-list").addEventListener("click", function (event)
   }
 
   if (action === "release-hold") {
-    if (!confirm("注文 " + order.orderNo + " は、次の理由で出荷を停止しています。\n\n" + order.hold + "\n\nオンラインストアで確認し、出荷して問題ない場合のみ進めてください。出荷できる状態に戻しますか？")) return;
+    if (!confirm("注文 " + order.orderNo + " は、次の理由で出荷を停止しています。\n\n" + order.hold + "\n\nオンラインストアで確認し、出荷して問題ない場合のみ進めてください。" +
+      (order.labelExportedAt ? "\nこの注文は伝票用データを作成済みです。伝票を作り直す場合は、解除のあとで「伝票用データを作り直す」を押してください。" : "") +
+      "\n\n出荷できる状態に戻しますか？")) return;
     if (!releaseHold(state, orderId).ok) return;
     commit("注文 " + order.orderNo + " を、出荷できる状態に戻しました。");
     return;
@@ -894,7 +924,7 @@ document.querySelector("#order-list").addEventListener("click", function (event)
   }
 
   if (action === "unship-order") {
-    if (!confirm("注文 " + order.orderNo + " の出荷を取り消して、在庫を元に戻します。\n取り消した注文は「要確認・出荷停止中」になります。オンラインストアで注文の状態を確認してから、出荷できる状態に戻してください。\n\nよろしいですか？")) return;
+    if (!confirm("注文 " + order.orderNo + " の出荷を取り消して、在庫を元に戻します。\n取り消した注文は「要確認・出荷停止中」になります。オンラインストアで注文の状態を確認してから、「その他の操作」の「確認済みにして出荷可能に戻す」で解除してください。\n\nよろしいですか？")) return;
     const result = unshipOrder(state, orderId);
     if (!result.ok) {
       alert(result.error);
@@ -934,7 +964,7 @@ function setProductFormMode(productId) {
   document.querySelector("#product-form-title").textContent = editing ? "商品を編集する" : "商品を登録する";
   document.querySelector("#product-submit").textContent = editing ? "変更を保存する" : "登録する";
   document.querySelector("#product-cancel").hidden = !editing;
-  // 編集では、商品コードは変えられない。最初の在庫数も使わない（在庫は入庫・出庫で動かす）。
+  // 編集では、商品コードは変えられない。初期在庫数も使わない（在庫は入庫・出庫で動かす）。
   productForm.elements.code.disabled = editing;
   document.querySelector("#product-initial-field").hidden = editing;
   document.querySelector("#product-initial-hint").hidden = editing;
@@ -1076,16 +1106,17 @@ document.querySelector("#csv-history").addEventListener("click", function () {
 document.querySelector("#reset-sample").addEventListener("click", function () {
   if (!confirm("現在のデータを削除し、サンプルデータに戻します。よろしいですか？")) return;
   state = createSampleState();
+  // 保存できなかったときは、元の内容に戻っている。書きかけのフォームには触らない
+  if (!commit("サンプルデータに戻しました。")) return;
   setProductFormMode(null);
-  commit("サンプルデータに戻しました。");
   fillSenderForm();
 });
 
 document.querySelector("#clear-all").addEventListener("click", function () {
   if (!confirm("商品・履歴・注文をすべて削除します。元に戻せません。よろしいですか？")) return;
   state = createEmptyState();
+  if (!commit("すべてのデータを削除しました。")) return;
   setProductFormMode(null);
-  commit("すべてのデータを削除しました。");
   fillSenderForm();
 });
 

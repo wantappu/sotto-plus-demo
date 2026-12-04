@@ -516,9 +516,11 @@ const YAMATO_COLUMNS = [
 
 const YAMATO_ITEM_NAME = "健康食品（サプリメント）"; // 伝票の「品名１」
 
-// 取り込みに失敗する原因になる文字（カンマ・改行・"）を取りのぞく
+// 取り込みに失敗する原因になる文字（カンマ・"・改行・タブなどの制御文字）を、空白に置きかえる。
+// 値がない（保存データを書きかえられて項目が欠けている）ときは、空の文字として扱う。
 function cleanForYamato(text) {
-  return String(text).replace(/[,"\r\n]/g, " ").trim();
+  if (text === undefined || text === null) return "";
+  return String(text).replace(/[,"\u0000-\u001f\u007f]/g, " ").trim();
 }
 
 // 住所は、途中の空白も取る（空白があると項目がずれる原因になる、と公式FAQにあるため）。
@@ -570,8 +572,8 @@ const CUSTOMER_LABELS = { phone: "お届け先の電話番号", zip: "お届け�
 // 名前・住所などを、伝票に入れられる形に整える（発送元とお届け先で共通）
 function cleanPersonForYamato(person) {
   return {
-    phone: person.phone,
-    zip: person.zip,
+    phone: cleanForYamato(person.phone),
+    zip: cleanForYamato(person.zip),
     address: cleanAddressForYamato(person.address),
     building: cleanForYamato(person.building),
     name: cleanForYamato(person.name),

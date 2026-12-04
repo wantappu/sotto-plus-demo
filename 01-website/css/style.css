@@ -420,15 +420,14 @@ h3 {
   display: grid;
   grid-template-columns: 5fr 6fr;
   gap: 40px;
-  align-items: center;
+  /* 写真は上にそろえる。中央にすると、成分の多い商品（説明が縦に長い）だけ写真が下がって見えるため */
+  align-items: start;
   margin-bottom: 40px;
   padding: 32px;
   background: var(--white);
   border-radius: 28px;
   box-shadow: var(--shadow);
 }
-
-/* 写真はどの商品も左側にそろえる（1つおきに左右を入れかえると、目で追いにくかったため） */
 
 .product-image img {
   border-radius: var(--radius);
@@ -805,10 +804,6 @@ h3 {
 
   .form-box {
     padding: 24px 20px;
-  }
-
-  .info-table th {
-    width: 6.5em;
   }
 
   /* スマホでは、表の「見出し」と「中身」を横に並べず、縦に積む。

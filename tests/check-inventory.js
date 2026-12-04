@@ -152,6 +152,7 @@ async function stockOf(page, name) {
   const unshipped = page.locator(".order", { hasText: "#1001" });
   check("取り消す前に、要確認になることを知らせる", dialogs[dialogs.length - 1].includes("要確認・出荷停止中"));
   check("出荷を取り消した注文は「要確認」になる", (await unshipped.locator(".badge", { hasText: "要確認・出荷停止中" }).count()) === 1 && (await unshipped.getByRole("button", { name: "出荷済みにする" }).isDisabled()) && (await unshipped.locator(".order-problems").textContent()).includes("出荷を取り消した注文です"));
+  check("止めている注文には、どこで解除するかが書いてある", (await unshipped.locator(".order-problems").textContent()).includes("「その他の操作」の「確認済みにして出荷可能に戻す」で解除できます") && dialogs[dialogs.length - 1].includes("確認済みにして出荷可能に戻す"));
   await unshipped.locator(".order-more summary").click();
   await unshipped.getByRole("button", { name: "確認済みにして出荷可能に戻す" }).click();
   check("確かめて解除すれば、出荷できる状態に戻る", await unshipped.getByRole("button", { name: "出荷済みにする" }).isEnabled());
@@ -180,11 +181,11 @@ async function stockOf(page, name) {
   check("見本CSVへのリンク", (await page.locator('a[href="sample/shopify-orders-sample.csv"]').count()) === 1 && fs.existsSync(SAMPLE));
   await page.setInputFiles("#import-file", SAMPLE);
   await page.waitForFunction(() => document.querySelectorAll(".order").length === 4);
-  check("取り込み: " + (await page.textContent("#toast")), (await page.textContent("#toast")).includes("2 件の注文を取り込みました") && (await page.textContent("#toast")).includes("確認が必要な注文が 2 件"));
+  check("取り込み: " + (await page.textContent("#toast")), (await page.textContent("#toast")).includes("2 件の注文を取り込みました") && (await page.textContent("#toast")).includes("お知らせが 2 件あります"));
   const importResult = await page.textContent("#order-notice");
   check("取り込みの結果に、対象外の理由が出る", (await page.locator("#order-notice").isVisible()) && importResult.includes("追加 2 件") && importResult.includes("対象外 2 件") && importResult.includes("注文 #1006: 取り込みませんでした。オンラインストアでキャンセル") && importResult.includes("注文 #1007: 取り込みませんでした。オンラインストアで出荷済み"));
   const o4 = page.locator(".order", { hasText: "#1004" });
-  check("お届け先の表示", (await o4.locator(".order-address").textContent()).includes("〒420-0000　静岡県静岡市葵区サンプル町4-4-4　サンプルハイツ202") && (await o4.locator(".order-address").textContent()).includes("電話 090-0000-0004"));
+  check("お届け先の表示", (await o4.locator(".order-address").textContent()).includes("〒420-0000　静岡県静岡市葵区サンプル町4-4-4") && (await o4.locator(".order-address span").allTextContents()).includes("サンプルハイツ202") && (await o4.locator(".order-address").textContent()).includes("電話 090-0000-0004"));
   check("商品2行の注文", (await o4.locator(".order-items li").count()) === 2);
   check("在庫不足の注文は出荷不可", await o4.getByRole("button", { name: "出荷済みにする" }).isDisabled());
   await page.setInputFiles("#import-file", SAMPLE);
@@ -700,6 +701,17 @@ async function stockOf(page, name) {
   check("止めるのをやめたときに「支払い済みになった」とは書かない", noticeBack.includes("注文 #F1: 支払いの状態を確認できたため、出荷できる状態に戻しました") && !noticeBack.includes("支払い済みになったため"));
   await page.click("#order-notice-close");
 
+  // 代金引換ではなくなったが、未入金で止まる注文には、「伝票用データの対象になります」と言い切らない
+  await upload(headF + rowF("pending", "Credit Card", ""));
+  await page.waitForFunction(() => state.orders.find((o) => o.orderNo === "#F1").hold !== "");
+  const noticePay = await page.textContent("#order-notice");
+  check("支払いだけが変わった注文も、取り込みの結果に数える", noticePay.includes("支払いのみ変更 1 件"));
+  check("止まっている注文には「解除したあとで対象になる」と知らせる", noticePay.includes("支払い方法が代金引換ではなくなりました。出荷を停止しているため、解除したあとで"));
+  await page.click("#order-notice-close");
+  await upload(headF + rowF("pending", "Cash on Delivery (COD)", ""));
+  await page.waitForFunction(() => state.orders.find((o) => o.orderNo === "#F1").hold === "");
+  await page.click("#order-notice-close");
+
   // 顧客情報を削除した出荷済みの注文が、あとでキャンセルと分かったとき
   await f1.getByRole("button", { name: "出荷済みにする" }).click();
   await page.selectOption("#order-filter", "shipped");
@@ -711,7 +723,44 @@ async function stockOf(page, name) {
   await page.selectOption("#order-filter", "shipped");
   check("顧客情報を削除した注文にも「出荷後に判明」を出す", (await f1.locator(".order-problems").textContent()).includes("出荷後に判明: オンラインストアでキャンセルされています") && (await f1.getByRole("button", { name: "出荷を取り消す" }).count()) === 0);
 
+  // このアプリでもオンラインストアでも出荷済みの注文は、取り込むたびに知らせない
   await page.selectOption("#order-filter", "pending");
+  await page.locator(".order", { hasText: "注文 #1001" }).getByRole("button", { name: "出荷済みにする" }).click();
+  await upload("Name,Created at,Financial Status,Fulfillment Status,Fulfilled at,Lineitem quantity,Lineitem name,Lineitem sku,Shipping Name\n#1001,2026-12-03 09:00:00 +0900,paid,fulfilled,2026-12-04 10:00:00 +0900,2,そっと+ ビタミンC,SP-001,見本 花子\n");
+  await page.waitForFunction(() => document.querySelector("#toast").textContent.includes("0 件の注文を取り込みました"));
+  check("どちらも出荷済みの注文は、お知らせに出さない", !(await page.textContent("#toast")).includes("お知らせが") && !(await page.locator("#order-notice").isVisible()));
+
+  // 建物名は、住所と行を分けて出す
+  await page.selectOption("#order-filter", "shipped");
+  const addressLines = await page.locator(".order", { hasText: "注文 #1001" }).locator(".order-address span").allTextContents();
+  check("建物名は住所と別の行 " + JSON.stringify(addressLines), addressLines.includes("サンプルマンション101") && addressLines.some((line) => line.endsWith("サンプル町1-1-1")));
+
+  // 入庫でエラーを出したあと、在庫一覧の「入庫を登録」から入り直すと、前のエラー表示は消えている
+  await openTab(page, "in");
+  await page.fill("#in-quantity", "");
+  await page.click('#in-form button[type="submit"]');
+  const errorBefore = await page.textContent("#in-quantity-error");
+  await openTab(page, "stock");
+  await page.locator("#stock-body tr", { hasText: "ミネラル" }).getByRole("button", { name: "入庫を登録" }).click();
+  check("「入庫を登録」から入り直すと、前のエラー表示が消えている", errorBefore !== "" && (await page.textContent("#in-quantity-error")) === "" && (await page.getAttribute("#in-quantity", "aria-invalid")) === "false");
+
+  // こわれた保存データ（お届け先の項目が欠けている）でも、伝票用データの作成で止まらない
+  await openTab(page, "orders");
+  await page.selectOption("#order-filter", "pending");
+  await page.evaluate(() => {
+    const order = state.orders.find((o) => o.orderNo === "#1002");
+    delete order.customer.phone;
+    delete order.customer.name;
+    order.labelExportedAt = ""; // 上の確認で「作成済み」になっているので、もう一度対象にする
+    commit();
+  });
+  check("項目が欠けていても「undefined」と出さない", !(await page.locator(".order", { hasText: "注文 #1002" }).textContent()).includes("undefined"));
+  await page.click("#export-yamato");
+  await page.waitForFunction(() => !document.querySelector("#order-notice").hidden);
+  const noticeBroken = await page.textContent("#order-notice");
+  check("欠けた項目は「空です」と理由を出して、その注文だけ外す", noticeBroken.includes("注文 #1002: お届け先の電話番号が空です") && noticeBroken.includes("お届け先の名前が空です") && !noticeBroken.includes("undefined"));
+  await page.click("#order-notice-close");
+
   await openTab(page, "products");
   await page.click("#reset-sample");
 

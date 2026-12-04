@@ -38,7 +38,7 @@
 
 const STORAGE_KEY = "sotto-inventory-v1"; // ブラウザに保存するときの名前
 const MAX_QUANTITY = 999999;              // 1回に入力できる数量の上限
-// 「発注の目安」「最初の在庫数」が正しくないときのエラー文
+// 「発注の目安」「初期在庫数」が正しくないときのエラー文
 const COUNT_ERROR = "0 以上 " + MAX_QUANTITY.toLocaleString("ja-JP") + " 以下の整数で入力してください。";
 
 // ---------- 日付の道具 ----------
@@ -667,7 +667,7 @@ function updatePaymentHold(order, newHold) {
   if (order.holdKind === "store") return ""; // キャンセルなどで止めている注文は、人が確かめるまでそのまま
 
   if (newHold === "") {
-    // 支払い済みになった
+    // 支払いの状態に問題がなくなった（ふつうの注文は支払い済みに、代金引換は未入金に直った）
     order.holdConfirmed = "";
     if (order.holdKind !== "payment") return "";
     order.hold = "";
@@ -799,6 +799,10 @@ function checkPendingOrders(state) {
     }
     const problems = [];
     const needs = [];
+
+    // 商品が1つも入っていない注文（保存データを書きかえられたときだけ起きる）は、出荷させない。
+    // 出荷済みにしても出庫が1件も記録されず、「出荷したのに在庫が減っていない」注文になってしまうため。
+    if (order.items.length === 0) problems.push("注文に商品が入っていません。");
 
     for (const entry of sumOrderItems(order)) {
       const product = findProductByCode(state, entry.code);
